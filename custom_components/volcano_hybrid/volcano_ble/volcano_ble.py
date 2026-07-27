@@ -124,8 +124,16 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
         """Return True if the device is connected."""
         return bool(self.client and self.client.is_connected)
 
-    async def async_manual_update(self, device: BLEDevice) -> VolcanoHybridData:
-        """Trigger an update of the Volcano device data."""
+    async def async_manual_update(
+        self, device: BLEDevice | None = None
+    ) -> VolcanoHybridData:
+        """
+        Trigger an update of the Volcano device data.
+
+        ``device`` is optional because a device that is already connected has
+        stopped advertising, so Home Assistant no longer has a ``BLEDevice`` for
+        it. The established connection is all this needs.
+        """
         if device and device != self.device:
             await self.async_disconnect()
             self.device = device
@@ -133,6 +141,12 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
 
         # This will update when not connected yet
         await self._ensure_client_connected()
+        # Re-read the current temperature rather than trusting the
+        # subscription. Notifications are unacknowledged, so a dropped one
+        # leaves a stale reading that nothing else corrects: the device only
+        # notifies when the value changes, and while it holds a temperature it
+        # barely changes. This poll is the fallback that repairs that.
+        await self._async_read_current_temp()
         await self._async_try_ensure_written_values()
         return self.data
 
@@ -142,41 +156,56 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
             _LOGGER.error("No last service info available, unable to connect")
             return False
 
-        async with self._connect_lock:
-            # Check connection state under the lock so a burst of concurrent
-            # attempts only establishes one connection; the others see the
-            # client another attempt just opened.
-            if self.is_connected:
-                self._determine_connected_device()
-                return True
-
-            try:
-                _LOGGER.debug("Connecting to BLE device at %s", self.device.address)
-                self.client = await establish_connection(
-                    BleakClientWithServiceCache,
-                    self.device,
-                    "Volcano Hybrid",
-                    disconnected_callback=self._disconnected,
-                )
-            except BleakNotFoundError as err:
-                _LOGGER.debug("BLE device not found while connecting: %s", err)
-                await self.async_disconnect()
-                return False
-            except BleakError as err:
-                _LOGGER.debug("Failed to connect to BLE device: %s", err)
-                await self.async_disconnect()
-                return False
-
-            self._after_data_updated()
-            try:
-                await self._async_read_and_subscribe_all()
-            except BleakError as err:
-                _LOGGER.debug("Failed to read/subscribe after connect: %s", err)
-                await self.async_disconnect()
-                return False
-
+        # Fast path, deliberately outside the lock: an established connection
+        # needs no connect attempt. Waiting for the lock here would deadlock a
+        # write that is issued while the connect is still running, because the
+        # initial read subscribes and immediately invokes its callbacks, and
+        # the auto-off-time callback replays pending writes. That write would
+        # wait for the lock held by the connect, which in turn waits for the
+        # read that triggered the write.
+        if self.is_connected:
             self._determine_connected_device()
             return True
+
+        async with self._connect_lock:
+            return await self._async_connect(self.device)
+
+    async def _async_connect(self, device: BLEDevice) -> bool:
+        """Connect and read the initial state, with the connect lock held."""
+        # Check connection state under the lock so a burst of concurrent
+        # attempts only establishes one connection; the others see the
+        # client another attempt just opened.
+        if self.is_connected:
+            self._determine_connected_device()
+            return True
+
+        try:
+            _LOGGER.debug("Connecting to BLE device at %s", device.address)
+            self.client = await establish_connection(
+                BleakClientWithServiceCache,
+                device,
+                "Volcano Hybrid",
+                disconnected_callback=self._disconnected,
+            )
+        except BleakNotFoundError as err:
+            _LOGGER.debug("BLE device not found while connecting: %s", err)
+            await self.async_disconnect()
+            return False
+        except BleakError as err:
+            _LOGGER.debug("Failed to connect to BLE device: %s", err)
+            await self.async_disconnect()
+            return False
+
+        self._after_data_updated()
+        try:
+            await self._async_read_and_subscribe_all()
+        except BleakError as err:
+            _LOGGER.debug("Failed to read/subscribe after connect: %s", err)
+            await self.async_disconnect()
+            return False
+
+        self._determine_connected_device()
+        return True
 
     def _determine_connected_device(self) -> None:
         """
@@ -217,6 +246,7 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
     async def _async_read_prj1v(self, *, subscribe: bool = False) -> None:
         def _read_prj1v_inner(data: bytearray) -> None:
             prj1v = int.from_bytes(data, "little")
+            self.data.prj1 = prj1v
             self.data.heater = bool(prj1v & MASK_PRJSTAT1_VOLCANO_HEIZUNG_ENA)
             self.data.fan = bool(prj1v & MASK_PRJSTAT1_VOLCANO_PUMPE_FET_ENABLE)
             self.data.auto_shutdown = bool(
@@ -231,12 +261,21 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
             subscribe=subscribe,
         )
 
-    async def _async_read_initial_characteristics(self) -> None:
-        def _read_current_temp(data: bytearray) -> None:
+    async def _async_read_current_temp(self, *, subscribe: bool = False) -> None:
+        def _read_current_temp_inner(data: bytearray) -> None:
             self.data.current_temp = int(int.from_bytes(data, "little") / 10)
 
+        await self._async_read_and_subscribe(
+            SERVICE_UUID,
+            CHARACTERISTIC_CURRENT_TEMP,
+            _read_current_temp_inner,
+            subscribe=subscribe,
+        )
+
+    async def _async_read_initial_characteristics(self) -> None:
         def _parse_prj2v(data: bytearray) -> None:
             prj2v = int.from_bytes(data, "little")
+            self.data.prj2 = prj2v
             self.data.showing_celsius = bool(
                 prj2v & MASK_PRJSTAT2_VOLCANO_FAHRENHEIT_ENA == 0
             )
@@ -247,7 +286,14 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
 
         def _parse_prj3v(data: bytearray) -> None:
             prj3v = int.from_bytes(data, "little")
+            self.data.prj3 = prj3v
             self.data.vibration = bool(prj3v & MASK_PRJSTAT3_VOLCANO_VIBRATION == 0)
+
+        def _parse_hist1(data: bytearray) -> None:
+            self.data.hist1 = data.hex()
+
+        def _parse_hist2(data: bytearray) -> None:
+            self.data.hist2 = data.hex()
 
         def _parse_serial_number(data: bytearray) -> None:
             self.data.serial_number = data.decode("utf-8").strip()
@@ -283,14 +329,12 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
         async def _async_read_set_temp_and_subscribe() -> None:
             await self._async_read_set_temp(subscribe=True)
 
+        async def _async_read_current_temp_and_subscribe() -> None:
+            await self._async_read_current_temp(subscribe=True)
+
         await self._async_read_prj1v(subscribe=True)  # Ensure on-state is correct
         await asyncio.gather(
-            self._async_read_and_subscribe(
-                SERVICE_UUID,
-                CHARACTERISTIC_CURRENT_TEMP,
-                _read_current_temp,
-                subscribe=True,
-            ),
+            _async_read_current_temp_and_subscribe(),
             _async_read_set_temp_and_subscribe(),
             self._async_read_and_subscribe(
                 SERVICE3_UUID,
@@ -354,6 +398,12 @@ class VolcanoBLE(VolcanoHybridDataStatusProvider):
                 CHARACTERISTIC_LED_BRIGHTNESS,
                 _parse_led_brightness,
                 subscribe=False,
+            ),
+            self._async_read_and_subscribe(
+                SERVICE3_UUID, CHARACTERISTIC_HIST1, _parse_hist1, subscribe=False
+            ),
+            self._async_read_and_subscribe(
+                SERVICE3_UUID, CHARACTERISTIC_HIST2, _parse_hist2, subscribe=False
             ),
         )
         _LOGGER.debug("Initial characteristics read complete")

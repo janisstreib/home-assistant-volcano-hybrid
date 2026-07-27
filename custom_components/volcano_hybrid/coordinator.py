@@ -14,10 +14,9 @@ from homeassistant.components.bluetooth import BluetoothChange
 from homeassistant.components.bluetooth.match import BluetoothCallbackMatcher
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -95,19 +94,20 @@ class VolcanoHybridCoordinator(DataUpdateCoordinator[VolcanoHybridData]):
             )
         )
 
-    async def async_config_entry_first_refresh(self) -> None:
-        """Ensure that the config entry is ready."""
-        try:
-            await super().async_config_entry_first_refresh()
-        except ConfigEntryNotReady:
-            _LOGGER.debug(
-                "Config entry is determined not to be ready, but "
-                "that's because we can't connect. We will connect "
-                "later and are ready now."
-            )
+    async def async_register_callbacks(self) -> None:
+        """
+        Install the advertisement callback without connecting.
+
+        Called from setup instead of ``async_config_entry_first_refresh`` so a
+        slow cold-boot connect never blocks Home Assistant startup; the first
+        connect runs in a background task. (Newer HA exposes a public
+        ``async_setup`` wrapper for the ``_async_setup`` hook, but the pinned
+        version does not, so the hook is invoked directly here.)
+        """
+        await self._async_setup()
 
     async def _async_setup(self) -> None:
-        """Connect as soon as possible."""
+        """Register the advertisement callback that drives auto-connect."""
 
         @callback
         def _on_advertisement(
@@ -117,7 +117,10 @@ class VolcanoHybridCoordinator(DataUpdateCoordinator[VolcanoHybridData]):
             # (rather than connecting on this advertisement) collapses a
             # power-on burst into one attempt and gives every Bluetooth proxy
             # a moment to report so the best path is chosen.
-            self._device.device_rssi = service_info.rssi
+            # Assigning the property (not the backing field) pushes the new
+            # signal strength to the entities right away, so the RSSI sensor
+            # tracks advertisements instead of only the 10s fallback poll.
+            self._device.rssi = service_info.rssi
             if self.auto_connect and not self._device.is_connected:
                 self._schedule_connect(self.auto_connect_delay)
 
@@ -180,7 +183,14 @@ class VolcanoHybridCoordinator(DataUpdateCoordinator[VolcanoHybridData]):
         if last_info:
             self._device.device_rssi = last_info.rssi
 
-        if device and (connect or self._device.is_connected):
+        # An established connection is enough to refresh over. The vaporizer
+        # stops advertising once something is connected to it, so it drops out
+        # of the Bluetooth address cache and ``device`` becomes None; requiring
+        # one here silently skipped every poll for as long as the connection
+        # lasted. That left the current temperature to its notifications alone,
+        # frozen on the last one that arrived, and never replayed a pending
+        # write. Only a connect still needs a device to connect to.
+        if self._device.is_connected or (device and connect):
             await self._device.async_manual_update(device)
 
     def async_update_listeners(self) -> None:
