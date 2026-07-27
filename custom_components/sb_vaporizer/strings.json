@@ -1,0 +1,120 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "description": "Choose a device to set up",
+        "data": {
+          "address": "Device"
+        },
+        "data_description": {
+          "address": "The S&B vaporizer to set up"
+        }
+      },
+      "reconfigure": {
+        "description": "Choose a device to use for this entry",
+        "data": {
+          "address": "Device"
+        },
+        "data_description": {
+          "address": "The S&B vaporizer to use"
+        }
+      },
+      "bluetooth_confirm": {
+        "description": "Do you want to set up {name}?"
+      }
+    },
+    "abort": {
+      "not_supported": "Device not supported",
+      "no_devices_found": "No devices found on the network",
+      "already_in_progress": "Configuration flow is already in progress",
+      "already_configured": "Device is already configured",
+      "reconfigure_successful": "Re-configuration was successful"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "auto_connect_delay": "Auto-connect delay",
+          "delayed_reconnect_delay": "Delayed reconnect delay"
+        },
+        "data_description": {
+          "auto_connect_delay": "Seconds to wait after seeing the device before connecting automatically, so every Bluetooth proxy can report and the best path is chosen. Keep this low.",
+          "delayed_reconnect_delay": "Seconds the delayed reconnect button stays disconnected before reconnecting, long enough to guarantee a fresh advertisement."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "auto_shutdown": { "name": "Auto shutdown enabled" },
+      "prv1_error": { "name": "Prv1 error" },
+      "prv2_error": { "name": "Prv2 error" },
+      "connected": { "name": "Connected" },
+      "charging": { "name": "Charging" },
+      "setpoint_reached": { "name": "Setpoint reached" }
+    },
+    "button": {
+      "reconnect": { "name": "(Re)connect" },
+      "delayed_reconnect": { "name": "(Re)connect after delay" },
+      "factory_reset": { "name": "Factory reset" }
+    },
+    "climate": {
+      "climate": { "name": null }
+    },
+    "number": {
+      "shut_off": { "name": "Shut off time" },
+      "led_brightness": { "name": "LED Brightness" },
+      "auto_shutdown": { "name": "Auto shutdown timer" },
+      "boost_temp": { "name": "Boost temperature" },
+      "super_boost_temp": { "name": "Super boost temperature" }
+    },
+    "sensor": {
+      "current_auto_off_time": { "name": "Auto off time" },
+      "current_on_time": { "name": "Current on time" },
+      "heat_time": { "name": "Total heat time" },
+      "rssi": { "name": "Signal strength" },
+      "connected_addr": { "name": "Connected address" },
+      "current_temp": { "name": "Current temperature" },
+      "battery_level": { "name": "Battery" },
+      "heater_runtime": { "name": "Heater runtime" },
+      "charging_time": { "name": "Charging time" },
+      "firmware_version": { "name": "Firmware version" },
+      "firmware_bootloader": { "name": "Bootloader version" },
+      "serial_number": { "name": "Serial number" }
+    },
+    "switch": {
+      "showing_celsius": { "name": "Showing celsius" },
+      "display_on_cooling": { "name": "Display on when cooling" },
+      "vibration": { "name": "Vibration enabled" },
+      "permanent_bluetooth": { "name": "Permanent Bluetooth" },
+      "charge_current_opt": { "name": "Charge current optimization" },
+      "charge_voltage_limit": { "name": "Charge voltage limit" },
+      "boost_visualization": { "name": "Boost visualization" },
+      "boost_timeout": { "name": "Permanent boost" },
+      "auto_connect": { "name": "Auto connect" }
+    }
+  },
+  "exceptions": {
+    "not_connected": { "message": "Could not send the command, the S&B Vaporizer is not connected" },
+    "set_fan_failed": { "message": "Failed to set the fan" },
+    "set_heater_failed": { "message": "Failed to set the heater" },
+    "set_target_temperature_failed": { "message": "Failed to set the target temperature" },
+    "set_showing_celsius_failed": { "message": "Failed to set the temperature unit" },
+    "set_vibration_failed": { "message": "Failed to set vibration" },
+    "set_shut_off_failed": { "message": "Failed to set the shut-off time" },
+    "set_led_brightness_failed": { "message": "Failed to set the LED brightness" },
+    "set_display_on_cooling_failed": { "message": "Failed to set the display-on-cooling option" },
+    "set_heater_mode_failed": { "message": "Failed to set the heater mode" },
+    "set_boost_temp_failed": { "message": "Failed to set the boost temperature" },
+    "set_super_boost_temp_failed": { "message": "Failed to set the super boost temperature" },
+    "set_auto_shutdown_failed": { "message": "Failed to set the auto shutdown timer" },
+    "set_permanent_bluetooth_failed": { "message": "Failed to set permanent Bluetooth" },
+    "set_charge_current_opt_failed": { "message": "Failed to set charge current optimization" },
+    "set_charge_voltage_limit_failed": { "message": "Failed to set the charge voltage limit" },
+    "set_boost_visualization_failed": { "message": "Failed to set boost visualization" },
+    "set_boost_timeout_failed": { "message": "Failed to set permanent boost" },
+    "factory_reset_failed": { "message": "Failed to factory reset the device" }
+  }
+}
