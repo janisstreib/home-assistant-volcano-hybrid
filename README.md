@@ -1,4 +1,4 @@
-# Home Assistant Volcano Hybrid
+# Home Assistant S&B Vaporizer
 [![hacs][hacs_badge]][hacs_url]
 [![Validate][validate_badge]][validate_url]
 
@@ -6,47 +6,56 @@
 ![gh_release_date_badge]
 [![gh_issues_badge]][gh_issues_url]
 
-A Storz & Bickel Volcano Hybrid integration for Home Assistant using Bluetooth. Allows controlling core features via a single climate entity.
+A Storz & Bickel vaporizer integration for Home Assistant using Bluetooth LE. Supports the **Volcano Hybrid**, **Venty**, **Veazy**, and **Crafty / Crafty+**, each controlled via a single climate entity.
 
 ![Climate entity](resources/climate_entity.png)
 
 ## Installing
 
-Install using HACS (click the button below if you have it installed), or download the repository and put the folder from `custom-components` in your `config/custom_components` folder.
+Install using HACS (click the button below if you have it installed), or download the repository and put the folder from `custom_components` in your `config/custom_components` folder.
 
-[![Open HACS Repository On MY](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=SavageNL&repository=home-assistant-volcano-hybrid&category=integration)
+[![Open HACS Repository On MY](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=janisstreib&repository=home-assistant-volcano-hybrid&category=integration)
+
+## Supported devices
+
+| Device | Climate features | Extra entities |
+|---|---|---|
+| **Volcano Hybrid** | Target temp, heater, fan | Shut-off, LED brightness, vibration, showing Celsius, display on cooling, PRV errors, heat time, reconnect |
+| **Venty / Veazy** | Target temp, heater with boost/super-boost presets | Auto-shutdown, boost/super-boost temp, LED brightness, vibration, permanent Bluetooth (Veazy), charge current/voltage opts, boost visualization, boost timeout, battery, charging, setpoint reached, heater runtime, factory reset |
+| **Crafty / Crafty+** | Target temp, heater (Crafty+ only) | Boost temp, LED brightness, auto-off (Crafty+), battery, usage time, firmware, factory reset (Crafty+) |
 
 ## Quick start
 
 - Add the integration
-- Power on your Volcano Hybrid
+- Power on your device
 - If you have BLE adapters configured the device should be discovered automatically
-- Add it when it's found and start using the `climate.volcano_hybrid` entity.
+- Add it when it's found and start using the `climate.sb_vaporizer` entity.
 
 
 ## Usage
 
-This integration adds a `climate` entity to control the Volcano Hybrid:
+This integration adds a `climate` entity to control your S&B vaporizer:
 
 It shows the following information and allows these controls:
-- Current temperature (read-only)
+- Current temperature (read-only, where available)
 - Target temperature
 - Set directly or increase value in 1 degree steps
 - Enable/disable heating
-- Enable/disable fan
+- Enable/disable fan (Volcano) / select boost presets (Venty/Veazy)
 
-Additionally, there are the following configuration/diagnostic entities:
+Additionally, there are the following configuration/diagnostic entities (varies by device):
 - The auto off time setting (configurable)
 - Led brightness (configurable)
-- Whether the device is showing temperature in Celsius or Fahrenheit (configurable)
-- Whether vibration is enabled (configurable)
-- The total heating time
+- Whether the device is showing temperature in Celsius or Fahrenheit (configurable, Volcano/Venty/Veazy)
+- Whether vibration is enabled (configurable, Volcano/Venty/Veazy)
+- The total heating/usage time
 - Whether the auto off timer is enabled (this is essentially the same as the heating state)
 - The device connected state
 - A reconnect button (connects immediately)
 - A delayed reconnect button (disconnects, then reconnects after a short delay so a better Bluetooth path can be chosen)
 - An auto-connect switch (enable/disable automatic connecting; see [Connecting](#connecting))
 - The rssi from the last ble message
+- Battery level, charging state, and runtime stats (Venty/Veazy/Crafty)
 
 ## Warning
 
@@ -545,12 +554,12 @@ description: ""
 ```
 
 
-[validate_url]: https://github.com/SavageNL/home-assistant-volcano-hybrid/actions/workflows/validate.yml
-[validate_badge]: https://github.com/SavageNL/home-assistant-volcano-hybrid/actions/workflows/validate.yml/badge.svg
+[validate_url]: https://github.com/janisstreib/home-assistant-volcano-hybrid/actions/workflows/validate.yml
+[validate_badge]: https://github.com/janisstreib/home-assistant-volcano-hybrid/actions/workflows/validate.yml/badge.svg
 [hacs_url]: https://github.com/hacs/integration
 [hacs_badge]: https://img.shields.io/badge/HACS-Default-orange.svg
-[gh_latest_release_badge]: https://img.shields.io/github/v/release/SavageNL/home-assistant-volcano-hybrid
-[gh_latest_release_url]: https://github.com/SavageNL/home-assistant-volcano-hybrid/releases
-[gh_release_date_badge]: https://img.shields.io/github/release-date/SavageNL/home-assistant-volcano-hybrid
-[gh_issues_badge]: https://img.shields.io/github/issues/SavageNL/home-assistant-volcano-hybrid
-[gh_issues_url]: https://github.com/SavageNL/home-assistant-volcano-hybrid/issues
+[gh_latest_release_badge]: https://img.shields.io/github/v/release/janisstreib/home-assistant-volcano-hybrid
+[gh_latest_release_url]: https://github.com/janisstreib/home-assistant-volcano-hybrid/releases
+[gh_release_date_badge]: https://img.shields.io/github/release-date/janisstreib/home-assistant-volcano-hybrid
+[gh_issues_badge]: https://img.shields.io/github/issues/janisstreib/home-assistant-volcano-hybrid
+[gh_issues_url]: https://github.com/janisstreib/home-assistant-volcano-hybrid/issues

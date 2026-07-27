@@ -11,10 +11,10 @@ if [[ ! -d "${PWD}/config" ]]; then
 fi
 
 # Set the path to custom_components
-## This let's us have the structure we want <root>/custom_components/volcano_hybrid
+## This let's us have the structure we want <root>/custom_components/sb_vaporizer
 ## while at the same time have Home Assistant configuration inside <root>/config
 ## without resulting to symlinks.
-export PYTHONPATH="${PYTHONPATH}:${PWD}/volcano_hybrid"
+export PYTHONPATH="${PYTHONPATH}:${PWD}/sb_vaporizer"
 
 # Start Home Assistant
 hass --config "${PWD}/config" --debug
