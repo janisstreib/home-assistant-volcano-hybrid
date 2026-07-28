@@ -12,7 +12,7 @@ from homeassistant.components.switch import (
 )
 from homeassistant.const import STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .coordinator import SBVaporizerConfigEntry, SBVaporizerCoordinator
@@ -115,7 +115,7 @@ DESCRIPTIONS: list[SBVaporizerSwitchEntityDescription] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the S&B Vaporizer BLE switches."""
     coordinator = entry.runtime_data

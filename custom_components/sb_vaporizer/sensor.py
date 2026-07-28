@@ -11,9 +11,9 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTemperature, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SBVaporizerConfigEntry
 from .entity import SBVaporizerEntity, SBVaporizerEntityDescriptionMixin
@@ -47,14 +47,14 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         device_class=SensorDeviceClass.SIGNAL_STRENGTH,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement="dBm",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         device_types=_ALL,
     ),
     SBVaporizerSensorEntityDescription(
         key="connected_addr",
         translation_key="connected_addr",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_ALL,
     ),
     SBVaporizerSensorEntityDescription(
@@ -81,7 +81,7 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         suggested_unit_of_measurement=UnitOfTime.HOURS,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         device_types=_ALL,
     ),
@@ -108,7 +108,7 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         suggested_unit_of_measurement=UnitOfTime.HOURS,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY,
     ),
     SBVaporizerSensorEntityDescription(
@@ -117,25 +117,25 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.MINUTES,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY,
     ),
     SBVaporizerSensorEntityDescription(
         key="firmware_version",
         translation_key="firmware_version",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY_CRAFTY,
     ),
     SBVaporizerSensorEntityDescription(
         key="firmware_bootloader",
         translation_key="firmware_bootloader",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY_CRAFTY,
     ),
     SBVaporizerSensorEntityDescription(
         key="serial_number",
         translation_key="serial_number",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY,
     ),
 ]
@@ -144,7 +144,7 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up sensors from a config entry."""
     coordinator = entry.runtime_data

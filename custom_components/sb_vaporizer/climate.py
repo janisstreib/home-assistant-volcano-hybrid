@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.climate import (
+    FAN_OFF,
+    FAN_ON,
     ClimateEntity,
     ClimateEntityDescription,
     ClimateEntityFeature,
@@ -12,11 +14,12 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import SB_VAPORIZER_MAX_TEMP, SB_VAPORIZER_MIN_TEMP
 from .coordinator import SBVaporizerConfigEntry
 from .entity import SBVaporizerEntity
+from .sb_ble.const import DeviceType
 
 if TYPE_CHECKING:
     from .coordinator import SBVaporizerCoordinator
@@ -38,7 +41,7 @@ _VENTY_MODE_TO_PRESET: dict[int, str] = {v: k for k, v in _VENTY_PRESET_TO_MODE.
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the climate entity from a config entry."""
     coordinator = entry.runtime_data
@@ -62,11 +65,13 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
         """Initialize the climate entity."""
         description = ClimateEntityDescription(key="climate", name=None)
         super().__init__(coordinator, description)
-        data = coordinator.data
-        self._has_fan = data.fan is not None
-        self._has_heater_mode = data.heater_mode is not None
+        self._has_fan = coordinator.device_type == DeviceType.VOLCANO
+        self._has_heater_mode = coordinator.device_type in (
+            DeviceType.VENTY,
+            DeviceType.VEAZY,
+        )
         if self._has_fan:
-            self._attr_fan_modes = ["off", "on"]
+            self._attr_fan_modes = [FAN_OFF, FAN_ON]
             self._attr_supported_features = (
                 ClimateEntityFeature.TARGET_TEMPERATURE
                 | ClimateEntityFeature.FAN_MODE
@@ -87,15 +92,33 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
                 | ClimateEntityFeature.TURN_OFF
                 | ClimateEntityFeature.TURN_ON
             )
+        # Seed from the coordinator instead of inventing values: the entity
+        # writes its first state before the first coordinator update, so made
+        # up defaults end up in the recorder as if they were readings.
+        self._update_attrs()
 
-    def _handle_coordinator_update(self) -> None:
-        """Update the climate state from coordinator data."""
+    def _update_attrs(self) -> None:
+        """Reflect the coordinator data on the entity attributes."""
         data = self.coordinator.data
         self._attr_current_temperature = data.current_temp
         self._attr_target_temperature = data.set_temp_state
-        self._attr_hvac_mode = HVACMode.HEAT if data.heater_state else HVACMode.OFF
+        self._attr_assumed_state = data.is_assumed
+
+        # None means "not read from the device yet", which is reported as
+        # unknown rather than claiming the device is off.
+        heater_state = data.heater_state
+        if heater_state is None:
+            self._attr_hvac_mode = None
+        else:
+            self._attr_hvac_mode = HVACMode.HEAT if heater_state else HVACMode.OFF
+
         if self._has_fan:
-            self._attr_fan_mode = "on" if data.fan else "off"
+            fan_state = data.fan_state
+            if fan_state is None:
+                self._attr_fan_mode = None
+            else:
+                self._attr_fan_mode = FAN_ON if fan_state else FAN_OFF
+
         if self._has_heater_mode:
             mode = data.heater_mode
             self._attr_preset_mode = (
@@ -103,8 +126,11 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
                 if mode is not None
                 else PRESET_NONE
             )
-        self._attr_assumed_state = data.is_assumed
-        self.async_write_ha_state()
+
+    def _handle_coordinator_update(self) -> None:
+        """Update the climate state from coordinator data."""
+        self._update_attrs()
+        super()._handle_coordinator_update()
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the target temperature."""
@@ -117,7 +143,7 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set the fan mode (Volcano)."""
-        await self.coordinator.set_fan(fan_mode == "on")
+        await self.coordinator.set_fan(fan_mode == FAN_ON)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set the preset mode (Venty/Veazy)."""

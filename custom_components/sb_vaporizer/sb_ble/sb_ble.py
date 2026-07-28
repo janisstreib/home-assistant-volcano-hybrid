@@ -77,28 +77,28 @@ class SBData:
     firmware_bootloader: str | None = None
 
     # --- Writable state with pending-write tracking ---
-    set_temp: int = 0
+    set_temp: int | None = None
     set_temp_write: int | None = None
 
-    heater: bool = False
+    heater: bool | None = None
     heater_write: bool | None = None
 
-    showing_celsius: bool = True
+    showing_celsius: bool | None = None
     showing_celsius_write: bool | None = None
 
-    vibration: bool = False
+    vibration: bool | None = None
     vibration_write: bool | None = None
 
-    led_brightness: int = 0
+    led_brightness: int | None = None
     led_brightness_write: int | None = None
 
-    auto_shutdown: int = 0
+    auto_shutdown: int | None = None
     auto_shutdown_write: int | None = None
 
     # --- Read-only timed state ---
-    shut_off: int = 0
-    current_auto_off_time: int = 0
-    heat_time: int = 0
+    shut_off: int | None = None
+    current_auto_off_time: float | None = None
+    heat_time: int | None = None
 
     # --- Pending-write management ---
 
@@ -134,22 +134,24 @@ class SBData:
     # --- State accessors (return pending write value if set) ---
 
     @property
-    def set_temp_state(self) -> int:
+    def set_temp_state(self) -> int | None:
         """Target temperature, returning pending write if unconfirmed."""
         if self.set_temp_write is not None:
             return self.set_temp_write
         return self.set_temp
 
     @property
-    def heater_state(self) -> bool:
+    def heater_state(self) -> bool | None:
         """Heater on/off, returning pending write if unconfirmed."""
         if self.heater_write is not None:
             return self.heater_write
         return self.heater
 
     @property
-    def current_on_time(self) -> int:
+    def current_on_time(self) -> int | None:
         """Minutes the device has been on in the current session."""
+        if self.shut_off is None or self.current_auto_off_time is None:
+            return None
         return max(0, self.shut_off - self.current_auto_off_time)
 
     # --- Optional capability properties (overridden by subclasses) ---
@@ -173,7 +175,7 @@ class SBData:
 
     def get(self, key: str) -> Any:
         """Get a field value by name (used by platform entities)."""
-        return getattr(self, key)
+        return getattr(self, key, None)
 
 
 class SBBLE(SBDataStatusProvider, ABC):
@@ -218,6 +220,11 @@ class SBBLE(SBDataStatusProvider, ABC):
     def rssi(self) -> int:
         """Received signal strength (last known)."""
         return self._rssi
+
+    @rssi.setter
+    def rssi(self, value: int) -> None:
+        """Set the received signal strength from an advertisement."""
+        self._rssi = value
 
     @property
     def device_rssi(self) -> int:
@@ -346,12 +353,18 @@ class SBBLE(SBDataStatusProvider, ABC):
             await self._client.disconnect()
         self._client = None
 
-    async def async_manual_update(self, device: BLEDevice) -> None:
-        """Refresh device state, connecting if necessary."""
+    async def async_manual_update(self, device: BLEDevice | None = None) -> None:
+        """
+        Refresh device state, connecting if necessary.
+
+        ``device`` is optional because a device that is already connected has
+        stopped advertising, so Home Assistant no longer has a ``BLEDevice``
+        for it. The established connection is all this needs.
+        """
         if self.is_connected:
             await self._async_poll()
             await self._async_try_ensure_written_values()
-        else:
+        elif device is not None:
             try:
                 await self.connect(device)
             except BleakError:

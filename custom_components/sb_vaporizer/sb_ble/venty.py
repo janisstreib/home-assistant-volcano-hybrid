@@ -68,41 +68,41 @@ class VentyData(SBData):
     device_type: str = "venty"
 
     # --- Battery / charging ---
-    battery_level: int = 0
-    charging: bool = False
-    charger_connected: bool = False
-    heater_runtime: int = 0  # minutes (CMD 0x04 bytes 1-3 uint24)
-    charging_time: int = 0  # minutes (CMD 0x04 bytes 4-6 uint24)
+    battery_level: int | None = None
+    charging: bool | None = None
+    charger_connected: bool | None = None
+    heater_runtime: int | None = None
+    charging_time: int | None = None
 
     # --- Heater mode (overrides base capability property) ---
-    _heater_mode: int = VENTY_HEATER_OFF
+    _heater_mode: int | None = None
     heater_mode_write: int | None = None
 
     # --- Boost temperatures ---
-    boost_temp: int = 0
+    boost_temp: int | None = None
     boost_temp_write: int | None = None
 
-    super_boost_temp: int = 0
+    super_boost_temp: int | None = None
     super_boost_temp_write: int | None = None
 
     # --- Status flags ---
-    setpoint_reached: bool = False
+    setpoint_reached: bool | None = None
 
     # --- Settings (CMD 0x01 byte 14) ---
-    permanent_bluetooth: bool = False
+    permanent_bluetooth: bool | None = None
     permanent_bluetooth_write: bool | None = None
 
-    charge_current_opt: bool = False
+    charge_current_opt: bool | None = None
     charge_current_opt_write: bool | None = None
 
-    charge_voltage_limit: bool = False
+    charge_voltage_limit: bool | None = None
     charge_voltage_limit_write: bool | None = None
 
-    boost_visualization: bool = False
+    boost_visualization: bool | None = None
     boost_visualization_write: bool | None = None
 
     # --- CMD 0x06 fields ---
-    boost_timeout: bool = False
+    boost_timeout: bool | None = None
     boost_timeout_write: bool | None = None
 
     # ------------------------------------------------------------------
@@ -127,14 +127,16 @@ class VentyData(SBData):
     # ------------------------------------------------------------------
 
     @property
-    def heater_state(self) -> bool:  # type: ignore[override]
+    def heater_state(self) -> bool | None:  # type: ignore[override]
         """Heater is on when confirmed mode is not OFF."""
+        if self._heater_mode is None:
+            return None
         return self._heater_mode != VENTY_HEATER_OFF
 
     @property
     def is_on(self) -> bool:
         """Whether the device is actively heating (confirmed state)."""
-        return self._heater_mode != VENTY_HEATER_OFF
+        return self._heater_mode is not None and self._heater_mode != VENTY_HEATER_OFF
 
     @property
     def is_assumed(self) -> bool:  # type: ignore[override]

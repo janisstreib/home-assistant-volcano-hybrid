@@ -10,9 +10,9 @@ from homeassistant.components.number import (
     NumberEntityDescription,
     NumberMode,
 )
-from homeassistant.const import UnitOfTemperature, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SBVaporizerConfigEntry
 from .entity import SBVaporizerEntity, SBVaporizerEntityDescriptionMixin
@@ -57,7 +57,7 @@ DESCRIPTIONS: list[SBVaporizerNumberEntityDescription] = [
         native_step=30,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         mode=NumberMode.BOX,
-        entity_category="config",
+        entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         device_types=_VOLCANO,
     ),
@@ -68,7 +68,7 @@ DESCRIPTIONS: list[SBVaporizerNumberEntityDescription] = [
         native_max_value=100,
         native_step=1,
         mode=NumberMode.SLIDER,
-        entity_category="config",
+        entity_category=EntityCategory.CONFIG,
         entity_registry_enabled_default=False,
         device_types=_ALL,
     ),
@@ -80,7 +80,7 @@ DESCRIPTIONS: list[SBVaporizerNumberEntityDescription] = [
         native_step=1,
         native_unit_of_measurement=UnitOfTime.SECONDS,
         mode=NumberMode.BOX,
-        entity_category="config",
+        entity_category=EntityCategory.CONFIG,
         device_types=_VENTY_VEAZY_CRAFTY,
     ),
     SBVaporizerNumberEntityDescription(
@@ -109,7 +109,7 @@ DESCRIPTIONS: list[SBVaporizerNumberEntityDescription] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up number entities from a config entry."""
     coordinator = entry.runtime_data

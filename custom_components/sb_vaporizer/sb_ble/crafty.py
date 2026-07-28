@@ -69,18 +69,18 @@ class CraftyData(SBData):
     """
 
     # Current chamber temperature (shadows SBData.current_temp property)
-    current_temp: int = 0  # type: ignore[assignment]
+    current_temp: int | None = None  # type: ignore[assignment]
 
     # Battery level (from powerChanged characteristic)
-    battery_level: int = 0
+    battery_level: int | None = None
 
     # Boost temperature (writeBoostTemp characteristic, range 0-30)
-    boost_temp: int = 0
+    boost_temp: int | None = None
     boost_temp_write: int | None = None
 
     # Usage time components
-    use_hours: int = 0
-    use_minutes: int = 0
+    use_hours: int | None = None
+    use_minutes: int | None = None
 
     # Firmware version string (e.g. "V2.48")
     firmware_ble_version: str | None = None
@@ -107,11 +107,13 @@ class CraftyData(SBData):
     @property
     def is_on(self) -> bool:
         """Whether the device is actively heating."""
-        return self.heater
+        return bool(self.heater)
 
     @property
-    def heat_time(self) -> int:  # type: ignore[override]
+    def heat_time(self) -> int | None:  # type: ignore[override]
         """Total usage time in minutes."""
+        if self.use_hours is None or self.use_minutes is None:
+            return None
         return self.use_hours * 60 + self.use_minutes
 
     @heat_time.setter

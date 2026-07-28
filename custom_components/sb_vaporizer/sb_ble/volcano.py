@@ -22,6 +22,8 @@ from .const import (
     VOLCANO_HEAT_MINUTES_CHANGED_UUID,
     VOLCANO_HEATER_OFF_UUID,
     VOLCANO_HEATER_ON_UUID,
+    VOLCANO_HIST1_UUID,
+    VOLCANO_HIST2_UUID,
     VOLCANO_LED_BRIGHTNESS_UUID,
     VOLCANO_MANUFACTURER_ID,
     VOLCANO_MASK_PRJSTAT1_VOLCANO_ENABLE_AUTOBLESHUTDOWN,
@@ -77,24 +79,33 @@ class VolcanoData(SBData):
     """
 
     # Volcano-specific writable state (fan has pending-write tracking)
-    fan: bool = False
+    fan: bool | None = None
     fan_write: bool | None = None
 
     # Read-only flags
-    display_on_cooling: bool = False
-    prv1_error: bool = False
-    prv2_error: bool = False
+    display_on_cooling: bool | None = None
+    prv1_error: bool | None = None
+    prv2_error: bool | None = None
 
     # Current chamber temperature (shadows SBData.current_temp property)
-    current_temp: int = 0  # type: ignore[assignment]
+    current_temp: int | None = None  # type: ignore[assignment]
 
     # Heat-time components (read from separate characteristics)
-    heat_hours_changed: int = 0
-    heat_minutes_changed: int = 0
+    heat_hours_changed: int | None = None
+    heat_minutes_changed: int | None = None
 
     # Extra firmware fields (not in base)
     firmware_ble_version: str | None = None
     firmware: str | None = None
+
+    # Raw status registers and error history, kept purely for diagnostics.
+    # The vendor app reads exactly these five when building the report it
+    # asks users to send to support.
+    prj1: int | None = None
+    prj2: int | None = None
+    prj3: int | None = None
+    hist1: str | None = None
+    hist2: str | None = None
 
     # ------------------------------------------------------------------
     # Pending-write helpers
@@ -113,7 +124,7 @@ class VolcanoData(SBData):
     # ------------------------------------------------------------------
 
     @property
-    def fan_state(self) -> bool:
+    def fan_state(self) -> bool | None:
         """Fan state, returning pending write if unconfirmed."""
         if self.fan_write is not None:
             return self.fan_write
@@ -122,11 +133,13 @@ class VolcanoData(SBData):
     @property
     def is_on(self) -> bool:
         """Whether the device is actively heating or fanning."""
-        return self.fan or self.heater
+        return bool(self.fan or self.heater)
 
     @property
-    def heat_time(self) -> int:  # type: ignore[override]
+    def heat_time(self) -> int | None:  # type: ignore[override]
         """Total heat time in minutes."""
+        if self.heat_hours_changed is None or self.heat_minutes_changed is None:
+            return None
         return self.heat_hours_changed * 60 + self.heat_minutes_changed
 
     @heat_time.setter
@@ -218,6 +231,7 @@ class VolcanoBLE(SBBLE):
 
     def _process_prj1v(self, data: bytearray) -> None:
         prj1v = int.from_bytes(data, "little")
+        self.data.prj1 = prj1v
         self.data.confirm_write(
             "heater",
             "heater_write",
@@ -238,6 +252,7 @@ class VolcanoBLE(SBBLE):
 
     def _process_prj2v(self, data: bytearray) -> None:
         prj2v = int.from_bytes(data, "little")
+        self.data.prj2 = prj2v
         self.data.showing_celsius = bool(
             prj2v & VOLCANO_MASK_PRJSTAT2_VOLCANO_FAHRENHEIT_ENA == 0
         )
@@ -248,7 +263,14 @@ class VolcanoBLE(SBBLE):
 
     def _process_prj3v(self, data: bytearray) -> None:
         prj3v = int.from_bytes(data, "little")
+        self.data.prj3 = prj3v
         self.data.vibration = bool(prj3v & VOLCANO_MASK_PRJSTAT3_VOLCANO_VIBRATION == 0)
+
+    def _process_hist1(self, data: bytearray) -> None:
+        self.data.hist1 = data.hex()
+
+    def _process_hist2(self, data: bytearray) -> None:
+        self.data.hist2 = data.hex()
 
     def _process_serial_number(self, data: bytearray) -> None:
         self.data.serial_number = data.decode("utf-8").strip()
@@ -390,6 +412,12 @@ class VolcanoBLE(SBBLE):
                     self._process_led_brightness,
                     subscribe=False,
                 ),
+                self._async_read_and_subscribe(
+                    VOLCANO_HIST1_UUID, self._process_hist1, subscribe=False
+                ),
+                self._async_read_and_subscribe(
+                    VOLCANO_HIST2_UUID, self._process_hist2, subscribe=False
+                ),
             )
         except BleakError:
             _LOGGER.exception("Error reading initial characteristics")
@@ -403,12 +431,15 @@ class VolcanoBLE(SBBLE):
         """
         Poll the device for current state.
 
-        Volcano is push-driven (notifications); the fallback poll only needs
-        to refresh the key on-state characteristics.
-        ``_async_try_ensure_written_values``
-        (called right after this by the base) already reads set_temp and prj1v,
-        so this is a no-op.
+        Re-read the current temperature rather than trusting the subscription.
+        Notifications are unacknowledged, so a dropped one leaves a stale
+        reading that nothing else corrects: the device only notifies when the
+        value changes, and while it holds a temperature it barely changes.
+        This poll is the fallback that repairs that.
         """
+        await self._async_read_and_subscribe(
+            VOLCANO_CURRENT_TEMP_UUID, self._process_current_temp, subscribe=False
+        )
 
     async def _async_try_ensure_written_values(self) -> None:
         """Replay unconfirmed writes; drop all pending if device is off."""

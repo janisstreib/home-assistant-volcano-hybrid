@@ -7,8 +7,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SBVaporizerConfigEntry, SBVaporizerCoordinator
 from .entity import SBVaporizerEntity, SBVaporizerEntityDescriptionMixin
@@ -36,21 +37,21 @@ DESCRIPTIONS: list[SBVaporizerButtonEntityDescription] = [
     SBVaporizerButtonEntityDescription(
         key="reconnect",
         translation_key="reconnect",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_ALL,
         press_fn=lambda c: c.reconnect(),
     ),
     SBVaporizerButtonEntityDescription(
         key="delayed_reconnect",
         translation_key="delayed_reconnect",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_ALL,
         press_fn=lambda c: c.delayed_reconnect(),
     ),
     SBVaporizerButtonEntityDescription(
         key="factory_reset",
         translation_key="factory_reset",
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY_CRAFTY,
         press_fn=lambda c: c.factory_reset(),
     ),
@@ -60,7 +61,7 @@ DESCRIPTIONS: list[SBVaporizerButtonEntityDescription] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up buttons from a config entry."""
     coordinator = entry.runtime_data

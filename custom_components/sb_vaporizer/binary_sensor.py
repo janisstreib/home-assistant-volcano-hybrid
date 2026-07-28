@@ -10,8 +10,9 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import SBVaporizerConfigEntry
 from .entity import SBVaporizerEntity, SBVaporizerEntityDescriptionMixin
@@ -40,14 +41,14 @@ DESCRIPTIONS: list[SBVaporizerBinarySensorEntityDescription] = [
         key="connected",
         translation_key="connected",
         device_class=BinarySensorDeviceClass.CONNECTIVITY,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_ALL,
     ),
     SBVaporizerBinarySensorEntityDescription(
         key="auto_shutdown",
         translation_key="auto_shutdown",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         device_types=_ALL,
     ),
@@ -55,7 +56,7 @@ DESCRIPTIONS: list[SBVaporizerBinarySensorEntityDescription] = [
         key="prv1_error",
         translation_key="prv1_error",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         device_types=frozenset({DeviceType.VOLCANO}),
     ),
@@ -63,7 +64,7 @@ DESCRIPTIONS: list[SBVaporizerBinarySensorEntityDescription] = [
         key="prv2_error",
         translation_key="prv2_error",
         device_class=BinarySensorDeviceClass.PROBLEM,
-        entity_category="diagnostic",
+        entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=False,
         device_types=frozenset({DeviceType.VOLCANO}),
     ),
@@ -85,7 +86,7 @@ DESCRIPTIONS: list[SBVaporizerBinarySensorEntityDescription] = [
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SBVaporizerConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up binary sensors from a config entry."""
     coordinator = entry.runtime_data

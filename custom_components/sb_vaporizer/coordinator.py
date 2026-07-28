@@ -12,11 +12,10 @@ from homeassistant.components.bluetooth import (
     BluetoothCallbackMatcher,
     BluetoothScanningMode,
     BluetoothServiceInfoBleak,
-    async_get_ble_device,
-    async_last_service_info,
 )
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.event import async_call_later
@@ -33,12 +32,10 @@ from .sb_ble import SBBLE, CraftyBLE, SBData, VeazyBLE, VentyBLE, VolcanoBLE
 from .sb_ble.const import DeviceType
 
 if TYPE_CHECKING:
-    import asyncio
     from collections.abc import Awaitable
 
-    from . import SBVaporizerConfigEntry
-
 _LOGGER = logging.getLogger(__name__)
+
 
 DEVICE_MODELS: dict[DeviceType, str] = {
     DeviceType.VOLCANO: "Volcano Hybrid",
@@ -82,7 +79,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         )
         self.data = self._device.data
         self.auto_connect = True
-        self._connect_timer: asyncio.TimerHandle | None = None
+        self._connect_timer: CALLBACK_TYPE | None = None
 
     @property
     def device_type(self) -> DeviceType:
@@ -115,16 +112,18 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
             CONF_DELAYED_RECONNECT_DELAY, DEFAULT_DELAYED_RECONNECT_DELAY
         )
 
-    async def async_config_entry_first_refresh(self) -> None:
-        """First refresh; never fails setup on unreachable device."""
-        try:
-            await super().async_config_entry_first_refresh()
-        except ConfigEntryNotReady:
-            _LOGGER.debug("Device not ready; will connect later")
+    async def async_register_callbacks(self) -> None:
+        """
+        Install the advertisement callback without connecting.
+
+        Called from setup instead of ``async_config_entry_first_refresh`` so a
+        slow cold-boot connect never blocks Home Assistant startup; the first
+        connect runs in a background task.
+        """
+        await self._async_setup()
 
     async def _async_setup(self) -> None:
-        """Set up bluetooth discovery callback."""
-        await super()._async_setup()
+        """Register the advertisement callback that drives auto-connect."""
 
         @callback
         def _async_bluetooth_callback(
@@ -133,6 +132,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         ) -> None:
             if service_info.address != self.address:
                 return
+            self._device.rssi = service_info.rssi
             if not self.auto_connect or self._device.is_connected:
                 return
             self._schedule_connect(self.auto_connect_delay)
@@ -155,6 +155,8 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         @callback
         def _async_connect(_now: Any) -> None:
             self._connect_timer = None
+            if not force and (not self.auto_connect or self._device.is_connected):
+                return
             self.hass.async_create_background_task(
                 self._async_refresh_device(connect=True), "sb_vaporizer_connect"
             )
@@ -164,7 +166,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
     def _cancel_connect_timer(self) -> None:
         """Cancel a pending connect timer."""
         if self._connect_timer is not None:
-            self._connect_timer.cancel()
+            self._connect_timer()
             self._connect_timer = None
 
     async def async_shutdown(self) -> None:
@@ -179,16 +181,22 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         return self._device.data
 
     async def _async_refresh_device(self, *, connect: bool) -> None:
-        """Refresh the device, optionally connecting."""
-        service_info = async_last_service_info(
+        """
+        Refresh the device, optionally connecting.
+
+        An established connection is enough to refresh over. The vaporizer
+        stops advertising once something is connected to it, so it drops out
+        of the Bluetooth address cache and ``ble_device`` becomes None;
+        requiring one here silently skipped every poll for as long as the
+        connection lasted. Only a connect still needs a device to connect to.
+        """
+        service_info = bluetooth.async_last_service_info(
             self.hass, self.address, connectable=True
         )
         if service_info is not None:
-            self._device.device_rssi = service_info.rssi
-        ble_device = async_get_ble_device(self.hass, self.address)
-        if ble_device is None:
-            return
-        if connect or self._device.is_connected:
+            self._device.rssi = service_info.rssi
+        ble_device = bluetooth.async_ble_device_from_address(self.hass, self.address)
+        if self._device.is_connected or (ble_device is not None and connect):
             await self._device.async_manual_update(ble_device)
 
     @callback
@@ -380,3 +388,6 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
             self._cancel_connect_timer()
             await self._device.disconnect()
         self.async_update_listeners()
+
+
+type SBVaporizerConfigEntry = ConfigEntry[SBVaporizerCoordinator]

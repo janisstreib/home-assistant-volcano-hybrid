@@ -1,43 +1,102 @@
 {
   "entity": {
     "binary_sensor": {
-      "auto_shutdown": { "default": "mdi:power" },
-      "charging": { "default": "mdi:battery-charging" },
-      "setpoint_reached": { "default": "mdi:thermometer-check" }
+      "auto_shutdown": {
+        "default": "mdi:power"
+      },
+      "charging": {
+        "default": "mdi:battery-charging"
+      },
+      "setpoint_reached": {
+        "default": "mdi:thermometer-check"
+      }
     },
     "button": {
-      "reconnect": { "default": "mdi:bluetooth-connect" },
-      "delayed_reconnect": { "default": "mdi:bluetooth-settings" },
-      "factory_reset": { "default": "mdi:restart-alert" }
+      "reconnect": {
+        "default": "mdi:bluetooth-connect"
+      },
+      "delayed_reconnect": {
+        "default": "mdi:bluetooth-settings"
+      },
+      "factory_reset": {
+        "default": "mdi:restart-alert"
+      }
     },
     "climate": {
-      "climate": { "default": "mdi:fire" }
+      "climate": {
+        "default": "mdi:fire"
+      }
     },
     "number": {
-      "shut_off": { "default": "mdi:timer-stop-outline" },
-      "led_brightness": { "default": "mdi:brightness-5" },
-      "auto_shutdown": { "default": "mdi:timer-outline" },
-      "boost_temp": { "default": "mdi:thermometer-lines" },
-      "super_boost_temp": { "default": "mdi:thermometer-high" }
+      "shut_off": {
+        "default": "mdi:timer-stop-outline"
+      },
+      "led_brightness": {
+        "default": "mdi:brightness-5"
+      },
+      "auto_shutdown": {
+        "default": "mdi:timer-outline"
+      },
+      "boost_temp": {
+        "default": "mdi:thermometer-lines"
+      },
+      "super_boost_temp": {
+        "default": "mdi:thermometer-high"
+      }
     },
     "sensor": {
-      "current_auto_off_time": { "default": "mdi:timer" },
-      "current_on_time": { "default": "mdi:timer" },
-      "heat_time": { "default": "mdi:timer" },
-      "current_temp": { "default": "mdi:thermometer" },
-      "battery_level": { "default": "mdi:battery" },
-      "heater_runtime": { "default": "mdi:timer" },
-      "charging_time": { "default": "mdi:timer" }
+      "current_auto_off_time": {
+        "default": "mdi:timer"
+      },
+      "current_on_time": {
+        "default": "mdi:timer"
+      },
+      "heat_time": {
+        "default": "mdi:timer"
+      },
+      "current_temp": {
+        "default": "mdi:thermometer"
+      },
+      "battery_level": {
+        "default": "mdi:battery"
+      },
+      "heater_runtime": {
+        "default": "mdi:timer"
+      },
+      "charging_time": {
+        "default": "mdi:timer"
+      }
     },
     "switch": {
-      "showing_celsius": { "default": "mdi:temperature-celsius" },
-      "vibration": { "default": "mdi:vibrate" },
-      "permanent_bluetooth": { "default": "mdi:bluetooth" },
-      "charge_current_opt": { "default": "mdi:current-ac" },
-      "charge_voltage_limit": { "default": "mdi:sine-wave" },
-      "boost_visualization": { "default": "mdi:eye" },
-      "boost_timeout": { "default": "mdi:timer-off-outline" },
-      "auto_connect": { "default": "mdi:bluetooth-audio" }
+      "showing_celsius": {
+        "default": "mdi:temperature-celsius"
+      },
+      "vibration": {
+        "default": "mdi:vibrate"
+      },
+      "permanent_bluetooth": {
+        "default": "mdi:bluetooth"
+      },
+      "charge_current_opt": {
+        "default": "mdi:current-ac"
+      },
+      "charge_voltage_limit": {
+        "default": "mdi:sine-wave"
+      },
+      "boost_visualization": {
+        "default": "mdi:eye"
+      },
+      "boost_timeout": {
+        "default": "mdi:timer-off-outline"
+      },
+      "auto_connect": {
+        "default": "mdi:bluetooth-audio"
+      }
+    },
+    "update": {
+      "firmware": {
+        "default": "mdi:package-up"
+      }
     }
   }
 }
