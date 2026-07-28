@@ -38,12 +38,12 @@ jobs:
 
       - name: Stamp version into manifest and build zip
         run: |
-          manifest="custom_components/volcano_hybrid/manifest.json"
+          manifest="custom_components/sb_vaporizer/manifest.json"
           tmp="$(mktemp)"
           jq --arg v "${{ steps.version.outputs.version }}" '.version = $v' "$manifest" > "$tmp"
           mv "$tmp" "$manifest"
-          cd custom_components/volcano_hybrid
-          zip -r "$GITHUB_WORKSPACE/volcano_hybrid.zip" . -x '*__pycache__*' '*.pyc'
+          cd custom_components/sb_vaporizer
+          zip -r "$GITHUB_WORKSPACE/sb_vaporizer.zip" . -x '*__pycache__*' '*.pyc'
 
       - name: Extract release notes from the changelog
         id: notes
@@ -76,7 +76,7 @@ jobs:
             notes_args+=(--notes-file "${{ steps.notes.outputs.file }}")
           fi
           gh release create "${{ steps.version.outputs.tag }}" \
-            "$GITHUB_WORKSPACE/volcano_hybrid.zip" \
+            "$GITHUB_WORKSPACE/sb_vaporizer.zip" \
             --title "v${{ steps.version.outputs.version }}" \
             --generate-notes \
             "${notes_args[@]}" \
