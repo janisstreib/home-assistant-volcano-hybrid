@@ -77,7 +77,7 @@ manual version bump to commit; the version lives in the tag.
    - derives the version from the tag name (a leading `v` is stripped, so both
      `1.0.4` and `v1.0.4` work),
    - stamps that version into `manifest.json` **in CI only** (never committed),
-   - zips `custom_components/volcano_hybrid/` into `volcano_hybrid.zip`, and
+   - zips `custom_components/sb_vaporizer/` into `sb_vaporizer.zip`, and
    - publishes a GitHub release with that zip attached, using whatever has
      accumulated under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) as
      the release notes, followed by GitHub's auto-generated commit list.

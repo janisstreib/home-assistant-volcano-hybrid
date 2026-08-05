@@ -28,6 +28,7 @@ from .const import (
     VENTY_MASK_SUPER_BOOST_TEMP,
     VENTY_MASK_TARGET_TEMP,
     VENTY_MASK_VIBRATION,
+    VENTY_NAME_PREFIX,
     VENTY_SERVICE_UUID,
     VENTY_SETTING_CHARGE_CURRENT_OPT,
     VENTY_SETTING_CHARGE_VOLTAGE_LIMIT,
@@ -199,7 +200,10 @@ class VentyBLE(SBBLE):
     @staticmethod
     def is_supported(service_info: BluetoothServiceInfoBleak) -> bool:
         """Check if the discovered device is a Venty or Veazy."""
-        return VENTY_SERVICE_UUID in service_info.service_uuids
+        if VENTY_SERVICE_UUID in service_info.service_uuids:
+            return True
+        name = service_info.name or ""
+        return name.startswith((VENTY_NAME_PREFIX, VEAZY_NAME_PREFIX))
 
     @staticmethod
     def detect_device_type(name: str) -> str:

@@ -3,7 +3,7 @@ name: Firmware check
 # Watches the vendor endpoint the official web app uses to decide whether newer
 # Volcano Hybrid firmware exists, so the integration does not have to call it at
 # runtime. Opens an issue when the published version moves past the one recorded
-# in custom_components/volcano_hybrid/firmware.py, or when the endpoint starts
+# in custom_components/sb_vaporizer/firmware.py, or when the endpoint starts
 # failing or changes shape.
 #
 # GitHub disables scheduled workflows on repositories with no activity for 60
@@ -22,7 +22,7 @@ on:
       - "main"
     paths:
       - "scripts/check_firmware.py"
-      - "custom_components/volcano_hybrid/firmware.py"
+      - "custom_components/sb_vaporizer/firmware.py"
       - ".github/workflows/firmware-check.yml"
 
 permissions:

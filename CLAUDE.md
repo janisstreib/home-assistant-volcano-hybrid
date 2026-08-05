@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A HACS custom integration for Home Assistant that controls a Storz & Bickel Volcano Hybrid vaporizer over Bluetooth LE. It targets the platinum tier of Home Assistant's integration quality scale and `custom_components/volcano_hybrid/quality_scale.yaml` tracks the status of every rule, but it deliberately does not declare `quality_scale` in the manifest: the tier is awarded by the HA core team to core integrations, so a custom integration stating one would be claiming a rating nobody granted. Treat the scale as the standard to hold the code to — changes should not regress any rule (strict typing, full config-flow test coverage, `PARALLEL_UPDATES` in every platform, translated exceptions, etc.).
+A HACS custom integration for Home Assistant that controls a Storz & Bickel Volcano Hybrid vaporizer over Bluetooth LE. It targets the platinum tier of Home Assistant's integration quality scale and `custom_components/sb_vaporizer/quality_scale.yaml` tracks the status of every rule, but it deliberately does not declare `quality_scale` in the manifest: the tier is awarded by the HA core team to core integrations, so a custom integration stating one would be claiming a rating nobody granted. Treat the scale as the standard to hold the code to — changes should not regress any rule (strict typing, full config-flow test coverage, `PARALLEL_UPDATES` in every platform, translated exceptions, etc.).
 
 ## Commands
 
@@ -18,7 +18,7 @@ On Linux (CI uses ubuntu-latest, the devcontainer works too):
 
 - `scripts/test` — pytest (`scripts/test tests/test_climate.py -k name` for a single test)
 - `scripts/lint` — ruff format + ruff check --fix + strict mypy
-- `pytest tests --cov=custom_components.volcano_hybrid` — coverage (Silver requires ≥95%; config_flow.py must be 100%)
+- `pytest tests --cov=custom_components.sb_vaporizer` — coverage (Silver requires ≥95%; config_flow.py must be 100%)
 
 Caveat: when the repo is bind-mounted from NTFS into a Linux container, every file looks executable and ruff reports false `EXE002` errors. Git records mode 100644, so CI is unaffected; to check ruff locally, run it against a clean `git clone` inside the container.
 
@@ -31,7 +31,7 @@ Ruff runs with `select = ["ALL"]` and mypy mirrors the strict settings HA core a
 - `homeassistant` is locked to whatever `pytest-homeassistant-custom-component` (latest) pins — upgrading HA past it makes pip resolution fail.
 - The bluetooth libs (`habluetooth`, `bleak`, `bleak-retry-connector`) mirror what HA's bluetooth component ships; see `homeassistant/components/bluetooth/manifest.json` for the target HA version.
 
-Releases are tag-driven: push a git tag (e.g. `git tag 1.0.4 && git push origin 1.0.4`) and `release.yml` does the rest — it stamps the tag's version into `manifest.json` in CI (never committed), zips the integration into `volcano_hybrid.zip`, and publishes a GitHub release with that asset. HACS installs from the zip (`zip_release`/`filename` in `hacs.json`), so the committed `manifest.json` version is just a placeholder overwritten at build time. Tags containing `-alpha`/`-beta`/`-rc` are auto-marked as pre-releases. Git prevents reusing a tag, so no manual version bookkeeping is needed.
+Releases are tag-driven: push a git tag (e.g. `git tag 1.0.4 && git push origin 1.0.4`) and `release.yml` does the rest — it stamps the tag's version into `manifest.json` in CI (never committed), zips the integration into `sb_vaporizer.zip`, and publishes a GitHub release with that asset. HACS installs from the zip (`zip_release`/`filename` in `hacs.json`), so the committed `manifest.json` version is just a placeholder overwritten at build time. Tags containing `-alpha`/`-beta`/`-rc` are auto-marked as pre-releases. Git prevents reusing a tag, so no manual version bookkeeping is needed.
 
 The release notes come from `CHANGELOG.md`: the workflow copies the `## [Unreleased]` section of the tagged commit into the release body, with GitHub's generated commit list appended. There is no version heading to pre-set — user-facing changes just need an `## [Unreleased]` entry as they land, and tagging remains the only release step. An empty section only warns (the tag already points at the commit, so it cannot be repaired after the fact). Renaming the block to the shipped version afterwards is optional bookkeeping that nothing depends on.
 
@@ -39,7 +39,7 @@ The release notes come from `CHANGELOG.md`: the workflow copies the `## [Unrelea
 
 The vaporizer cannot report whether newer firmware exists — only Storz & Bickel's server knows, and the official web app asks it (`POST https://app.storz-bickel.com/firmwareHybrid`, body `version=true`, returning `[{"valid":1,"majorApplication":1,"minorApplication":3}]`). The integration deliberately does **not** call that endpoint: it would put a cloud dependency behind a `local_push` integration that otherwise works entirely offline.
 
-Instead `LATEST_KNOWN_FIRMWARE` in `custom_components/volcano_hybrid/firmware.py` records the newest firmware someone actually flashed and tested, and the `update` entity compares the device against it. `.github/workflows/firmware-check.yml` runs `scripts/check_firmware.py` weekly to poll the endpoint and opens an issue when the published version moves past the constant, when the endpoint fails, or when its JSON changes shape. Issues are labelled `firmware-watch` plus `firmware-watch:<status>` (`outdated`, `endpoint-error`, `schema-change`) and deduplicated on **both**, so at most one issue per kind of problem is open at a time and a stale endpoint failure cannot mask a firmware release. While one is open the weekly run only goes red; closing it without addressing the cause lets the next run raise it again.
+Instead `LATEST_KNOWN_FIRMWARE` in `custom_components/sb_vaporizer/firmware.py` records the newest firmware someone actually flashed and tested, and the `update` entity compares the device against it. `.github/workflows/firmware-check.yml` runs `scripts/check_firmware.py` weekly to poll the endpoint and opens an issue when the published version moves past the constant, when the endpoint fails, or when its JSON changes shape. Issues are labelled `firmware-watch` plus `firmware-watch:<status>` (`outdated`, `endpoint-error`, `schema-change`) and deduplicated on **both**, so at most one issue per kind of problem is open at a time and a stale endpoint failure cannot mask a firmware release. While one is open the weekly run only goes red; closing it without addressing the cause lets the next run raise it again.
 
 So the constant is only ever bumped by hand, after verifying the integration against the new firmware — that is the point of it. `latest_firmware_version` never reports a version older than what the device is running, so a user who flashed ahead of a release is not told to downgrade.
 
@@ -62,8 +62,8 @@ If it is ever built, it belongs behind an explicit opt-in, should refuse to star
 
 Two layers, deliberately separated:
 
-- `custom_components/volcano_hybrid/volcano_ble/` — protocol layer, no Home Assistant imports (only bleak/habluetooth). `VolcanoBLE` owns the GATT connection, parses characteristics into `VolcanoHybridData`, and subscribes to notifications. `VolcanoHybridData` is the single state object shared with the HA layer.
-- `custom_components/volcano_hybrid/` — HA layer. `VolcanoHybridCoordinator` (in `coordinator.py`) wraps `VolcanoBLE`; entities are thin `CoordinatorEntity` subclasses of `VolcanoHybridEntity` (`entity.py`), which derives unique IDs as `{address}-{description.key}` and supports an `always_available` flag for diagnostic entities (RSSI, connected) that must outlive the connection.
+- `custom_components/sb_vaporizer/volcano_ble/` — protocol layer, no Home Assistant imports (only bleak/habluetooth). `VolcanoBLE` owns the GATT connection, parses characteristics into `VolcanoHybridData`, and subscribes to notifications. `VolcanoHybridData` is the single state object shared with the HA layer.
+- `custom_components/sb_vaporizer/` — HA layer. `VolcanoHybridCoordinator` (in `coordinator.py`) wraps `VolcanoBLE`; entities are thin `CoordinatorEntity` subclasses of `VolcanoHybridEntity` (`entity.py`), which derives unique IDs as `{address}-{description.key}` and supports an `always_available` flag for diagnostic entities (RSSI, connected) that must outlive the connection.
 
 ### Update flow (push, not poll)
 
