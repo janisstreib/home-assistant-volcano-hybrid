@@ -13,6 +13,7 @@ venv
 .vscode
 coverage.xml
 .ruff_cache
+AGENTS.local.md
 
 
 # Home Assistant configuration
