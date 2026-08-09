@@ -13,6 +13,16 @@ to set. See [CONTRIBUTING.md](CONTRIBUTING.md#the-changelog).
 This file starts at 1.0.3. Earlier releases are only on the
 [GitHub releases page](https://github.com/SavageNL/home-assistant-volcano-hybrid/releases).
 
+## [0.0.5]
+
+### Fixed
+
+- Venty and Veazy sensors and controls no longer show "unknown" after connecting.
+  The status notification length check was too strict and silently dropped every
+  status update from the device. The current temperature is now also read from
+  the status notification, and the firmware version is parsed correctly (it was
+  treating a flags byte as part of the version number).
+
 ## [0.0.4]
 
 ### Changed

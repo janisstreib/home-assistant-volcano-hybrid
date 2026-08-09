@@ -29,5 +29,5 @@
   "loggers": ["volcano_integration"],
   "quality_scale": "platinum",
   "requirements": ["bleak>=2.1.1", "bleak-retry-connector>=4.6.0"],
-  "version": "0.0.4"
+  "version": "0.0.5"
 }

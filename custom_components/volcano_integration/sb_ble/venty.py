@@ -50,8 +50,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 # Minimum notification lengths
-_STATUS_LEN = 17
-_FIRMWARE_LEN = 9
+_STATUS_LEN = 15
+_FIRMWARE_LEN = 19
 _EXTENDED_DATA_LEN = 7
 _DEVICE_DATA_LEN = 19
 _BRIGHTNESS_VIBRATION_LEN = 7
@@ -74,6 +74,9 @@ class VentyData(SBData):
     charger_connected: bool | None = None
     heater_runtime: int | None = None
     charging_time: int | None = None
+
+    # Current chamber temperature (shadows SBData.current_temp property)
+    current_temp: int | None = None
 
     # --- Heater mode (overrides base capability property) ---
     _heater_mode: int | None = None
@@ -287,6 +290,9 @@ class VentyBLE(SBBLE):
         d = self.data
         if len(data) < _STATUS_LEN:
             return
+        # Current temperature (bytes 2-3, uint16 LE / 10)
+        d.current_temp = int.from_bytes(data[2:4], "little") // 10
+
         # Target temperature (bytes 4-5, uint16 LE / 10)
         d.set_temp = int.from_bytes(data[4:6], "little") // 10
         d.set_temp_write = None
@@ -337,8 +343,10 @@ class VentyBLE(SBBLE):
         d = self.data
         if len(data) < _FIRMWARE_LEN:
             return
-        d.firmware_version = f"{data[1]}.{data[2]}.{data[3]}.{data[4]}"
-        d.firmware_bootloader = f"{data[5]}.{data[6]}.{data[7]}.{data[8]}"
+        # Byte 1 is a flags byte (applicationFirmwareQvap); the version and
+        # bootloader strings are 6-byte ASCII at bytes 2-7 and 11-16.
+        d.firmware_version = data[2:8].decode("utf-8", errors="replace").strip()
+        d.firmware_bootloader = data[11:17].decode("utf-8", errors="replace").strip()
         self._update_device()
 
     def _parse_extended_data(self, data: bytearray) -> None:
