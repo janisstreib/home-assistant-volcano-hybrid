@@ -13,7 +13,7 @@ to set. See [CONTRIBUTING.md](CONTRIBUTING.md#the-changelog).
 This file starts at 1.0.3. Earlier releases are only on the
 [GitHub releases page](https://github.com/SavageNL/home-assistant-volcano-hybrid/releases).
 
-## [Unreleased]
+## [0.0.4]
 
 ### Changed
 
