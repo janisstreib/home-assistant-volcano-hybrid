@@ -88,7 +88,7 @@ class VolcanoData(SBData):
     prv2_error: bool | None = None
 
     # Current chamber temperature (shadows SBData.current_temp property)
-    current_temp: int | None = None  # type: ignore[assignment]
+    current_temp: int | None = None
 
     # Heat-time components (read from separate characteristics)
     heat_hours_changed: int | None = None
@@ -136,14 +136,14 @@ class VolcanoData(SBData):
         return bool(self.fan or self.heater)
 
     @property
-    def heat_time(self) -> int | None:  # type: ignore[override]
+    def heat_time(self) -> int | None:
         """Total heat time in minutes."""
         if self.heat_hours_changed is None or self.heat_minutes_changed is None:
             return None
         return self.heat_hours_changed * 60 + self.heat_minutes_changed
 
     @heat_time.setter
-    def heat_time(self, value: int) -> None:
+    def heat_time(self, value: int | None) -> None:
         """Ignore base dataclass init; heat_time is computed."""
         # Called by SBData.__init__ via dataclass field default.
 
@@ -163,11 +163,11 @@ class VolcanoData(SBData):
         return self.set_temp_write is not None and self.set_temp != self.set_temp_write
 
     @property
-    def is_assumed(self) -> bool:  # type: ignore[override]
+    def is_assumed(self) -> bool:
         """True if any write is unconfirmed."""
         return super().is_assumed or self.fan_write is not None
 
-    def clear_open_writes(self) -> None:  # type: ignore[override]
+    def clear_open_writes(self) -> None:
         """Drop all pending writes."""
         super().clear_open_writes()
         self.fan_write = None
@@ -177,7 +177,7 @@ class VolcanoBLE(SBBLE):
     """Volcano Hybrid BLE protocol."""
 
     @property
-    def data(self) -> VolcanoData:  # type: ignore[override]
+    def data(self) -> VolcanoData:
         """The Volcano data object."""
         return self._data  # type: ignore[return-value]
 

@@ -34,7 +34,7 @@ EXCERPT_CHARS: Final = 2000
 
 REPO_ROOT: Final = Path(__file__).resolve().parent.parent
 FIRMWARE_MODULE: Final = (
-    REPO_ROOT / "custom_components" / "sb_vaporizer" / "firmware.py"
+    REPO_ROOT / "custom_components" / "volcano_integration" / "firmware.py"
 )
 CONSTANT_NAME: Final = "LATEST_KNOWN_FIRMWARE"
 
@@ -162,7 +162,7 @@ def build_outdated_report(
     body = (
         f"Storz & Bickel now publish **{_format(published)}** for the Volcano "
         f"Hybrid, which is {direction} the **{_format(recorded)}** recorded in "
-        "`custom_components/sb_vaporizer/firmware.py`.\n\n"
+        "`custom_components/volcano_integration/firmware.py`.\n\n"
         "Users are not affected until this is acted on: the integration reports "
         f"devices as up to date at {_format(recorded)} and never contacts this "
         "endpoint itself.\n\n"

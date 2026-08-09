@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from homeassistant.components.diagnostics import REDACTED
 
-from custom_components.sb_vaporizer.diagnostics import (
+from custom_components.volcano_integration.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 

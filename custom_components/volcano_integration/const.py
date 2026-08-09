@@ -2,7 +2,7 @@
 
 from homeassistant.const import Platform
 
-DOMAIN = "sb_vaporizer"
+DOMAIN = "volcano_integration"
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,

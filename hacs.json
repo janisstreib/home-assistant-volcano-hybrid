@@ -3,5 +3,5 @@
     "homeassistant": "2026.4.0",
     "hacs": "2.0.1",
     "zip_release": true,
-    "filename": "sb_vaporizer.zip"
+    "filename": "volcano_integration.zip"
 }

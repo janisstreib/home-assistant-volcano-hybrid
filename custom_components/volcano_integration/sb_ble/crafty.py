@@ -69,7 +69,7 @@ class CraftyData(SBData):
     """
 
     # Current chamber temperature (shadows SBData.current_temp property)
-    current_temp: int | None = None  # type: ignore[assignment]
+    current_temp: int | None = None
 
     # Battery level (from powerChanged characteristic)
     battery_level: int | None = None
@@ -110,14 +110,14 @@ class CraftyData(SBData):
         return bool(self.heater)
 
     @property
-    def heat_time(self) -> int | None:  # type: ignore[override]
+    def heat_time(self) -> int | None:
         """Total usage time in minutes."""
         if self.use_hours is None or self.use_minutes is None:
             return None
         return self.use_hours * 60 + self.use_minutes
 
     @heat_time.setter
-    def heat_time(self, value: int) -> None:
+    def heat_time(self, value: int | None) -> None:
         """Ignore base dataclass init; heat_time is computed."""
 
     @property
@@ -139,11 +139,11 @@ class CraftyData(SBData):
         )
 
     @property
-    def is_assumed(self) -> bool:  # type: ignore[override]
+    def is_assumed(self) -> bool:
         """True if any write is unconfirmed."""
         return super().is_assumed or self.boost_temp_write is not None
 
-    def clear_open_writes(self) -> None:  # type: ignore[override]
+    def clear_open_writes(self) -> None:
         """Drop all pending writes."""
         super().clear_open_writes()
         self.boost_temp_write = None
@@ -153,7 +153,7 @@ class CraftyBLE(SBBLE):
     """Crafty / Crafty+ BLE protocol."""
 
     @property
-    def data(self) -> CraftyData:  # type: ignore[override]
+    def data(self) -> CraftyData:
         """The Crafty data object."""
         return self._data  # type: ignore[return-value]
 

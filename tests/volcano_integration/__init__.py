@@ -10,15 +10,15 @@ from bleak.backends.scanner import AdvertisementData
 from habluetooth.models import BluetoothServiceInfoBleak
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.sb_vaporizer.const import DOMAIN
-from custom_components.sb_vaporizer.sb_ble.const import DeviceType
-from custom_components.sb_vaporizer.sb_ble.crafty import CraftyData
-from custom_components.sb_vaporizer.sb_ble.sb_ble import (
+from custom_components.volcano_integration.const import DOMAIN
+from custom_components.volcano_integration.sb_ble.const import DeviceType
+from custom_components.volcano_integration.sb_ble.crafty import CraftyData
+from custom_components.volcano_integration.sb_ble.sb_ble import (
     SBData,
     SBDataStatusProvider,
 )
-from custom_components.sb_vaporizer.sb_ble.venty import VentyData
-from custom_components.sb_vaporizer.sb_ble.volcano import VolcanoData
+from custom_components.volcano_integration.sb_ble.venty import VentyData
+from custom_components.volcano_integration.sb_ble.volcano import VolcanoData
 
 if TYPE_CHECKING:
     from collections.abc import Callable

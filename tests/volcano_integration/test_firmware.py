@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from custom_components.sb_vaporizer.firmware import (
+from custom_components.volcano_integration.firmware import (
     LATEST_KNOWN_FIRMWARE,
     format_firmware_version,
     latest_firmware_version,

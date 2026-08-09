@@ -11,8 +11,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.sb_vaporizer.const import CONF_DEVICE_TYPE, DOMAIN
-from custom_components.sb_vaporizer.sb_ble.const import DeviceType
+from custom_components.volcano_integration.const import CONF_DEVICE_TYPE, DOMAIN
+from custom_components.volcano_integration.sb_ble.const import DeviceType
 
 from . import VOLCANO_ADDRESS, VOLCANO_NAME, FakeSBBLE
 
@@ -39,7 +39,7 @@ async def enable_bluetooth(enable_bluetooth: None) -> AsyncGenerator[None]:
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Prevent the integration from actually being set up."""
     with patch(
-        "custom_components.sb_vaporizer.async_setup_entry", return_value=True
+        "custom_components.volcano_integration.async_setup_entry", return_value=True
     ) as mock:
         yield mock
 
@@ -53,7 +53,7 @@ def mock_sbb() -> Generator[FakeSBBLE]:
         return fake.attach(_update_listeners, _update_device)  # type: ignore[arg-type]
 
     with patch.dict(
-        "custom_components.sb_vaporizer.coordinator._DEVICE_FACTORIES",
+        "custom_components.volcano_integration.coordinator._DEVICE_FACTORIES",
         {DeviceType.VOLCANO: factory},
     ):
         yield fake

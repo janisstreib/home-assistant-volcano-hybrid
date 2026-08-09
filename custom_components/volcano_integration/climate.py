@@ -82,7 +82,7 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
             self._attr_preset_modes = [PRESET_NONE, PRESET_BOOST, PRESET_SUPER_BOOST]
             self._attr_supported_features = (
                 ClimateEntityFeature.TARGET_TEMPERATURE
-                | ClimateEntityFeature.PRESET
+                | ClimateEntityFeature.PRESET_MODE
                 | ClimateEntityFeature.TURN_OFF
                 | ClimateEntityFeature.TURN_ON
             )

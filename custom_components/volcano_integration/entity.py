@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .sb_ble.const import DeviceType
@@ -26,7 +27,7 @@ class SBVaporizerEntity(CoordinatorEntity["SBVaporizerCoordinator"]):
     def __init__(
         self,
         coordinator: SBVaporizerCoordinator,
-        description: SBVaporizerEntityDescriptionMixin,
+        description: EntityDescription,
         *,
         always_available: bool = False,
     ) -> None:

@@ -16,6 +16,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -88,7 +89,7 @@ class SBVaporizerConfigFlow(ConfigFlow, domain=DOMAIN):
         return SelectSelector(
             SelectSelectorConfig(
                 options=[
-                    {"value": address, "label": name}
+                    SelectOptionDict(value=address, label=name)
                     for address, name in self._discovered_devices.items()
                 ],
                 mode=SelectSelectorMode.DROPDOWN,
@@ -128,7 +129,11 @@ class SBVaporizerConfigFlow(ConfigFlow, domain=DOMAIN):
                 },
             )
         self._set_confirm_only()
-        return self.async_show_form(step_id="bluetooth_confirm")
+        name = self._discovered_device.name if self._discovered_device else None
+        return self.async_show_form(
+            step_id="bluetooth_confirm",
+            description_placeholders={"name": name or "S&B Vaporizer"},
+        )
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

@@ -15,6 +15,13 @@ This file starts at 1.0.3. Earlier releases are only on the
 
 ## [Unreleased]
 
+### Changed
+
+- The integration domain is now `volcano_integration` (was `sb_vaporizer`),
+  so Home Assistant shows the Storz & Bickel logo from the brands repository.
+  This is a breaking change: existing installations must be removed and
+  re-added.
+
 ### Added
 
 - An **Auto connect** switch. Turning it off releases the vaporizer so other
@@ -64,3 +71,5 @@ This file starts at 1.0.3. Earlier releases are only on the
   updating on the periodic poll.
 - Bluetooth discovery no longer errors on an advertisement that carries no
   name, which it could hit while checking any nearby device.
+- Setting up a discovered vaporizer no longer shows a broken "MISSING_VALUE"
+  translation instead of "Do you want to set up *name*?".

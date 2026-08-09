@@ -11,9 +11,9 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.sb_vaporizer import async_remove_config_entry_device
-from custom_components.sb_vaporizer.const import CONF_DEVICE_TYPE, DOMAIN
-from custom_components.sb_vaporizer.sb_ble.const import DeviceType
+from custom_components.volcano_integration import async_remove_config_entry_device
+from custom_components.volcano_integration.const import CONF_DEVICE_TYPE, DOMAIN
+from custom_components.volcano_integration.sb_ble.const import DeviceType
 
 from . import (
     VOLCANO_ADDRESS,
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from bleak.backends.device import BLEDevice
     from homeassistant.core import HomeAssistant
 
-    from custom_components.sb_vaporizer.sb_ble.sb_ble import SBData
+    from custom_components.volcano_integration.sb_ble.sb_ble import SBData
 
 OTHER_ADDRESS = "11:22:33:44:55:66"
 

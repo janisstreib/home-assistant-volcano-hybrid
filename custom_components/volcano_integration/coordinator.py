@@ -10,6 +10,7 @@ from bleak.exc import BleakError
 from homeassistant.components import bluetooth
 from homeassistant.components.bluetooth import (
     BluetoothCallbackMatcher,
+    BluetoothChange,
     BluetoothScanningMode,
     BluetoothServiceInfoBleak,
 )
@@ -80,6 +81,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         self.data = self._device.data
         self.auto_connect = True
         self._connect_timer: CALLBACK_TYPE | None = None
+        self._config_entry = entry
 
     @property
     def device_type(self) -> DeviceType:
@@ -101,15 +103,19 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
     @property
     def auto_connect_delay(self) -> float:
         """Delay before auto-connecting."""
-        return self.config_entry.options.get(
-            CONF_AUTO_CONNECT_DELAY, DEFAULT_AUTO_CONNECT_DELAY
+        return float(
+            self._config_entry.options.get(
+                CONF_AUTO_CONNECT_DELAY, DEFAULT_AUTO_CONNECT_DELAY
+            )
         )
 
     @property
     def delayed_reconnect_delay(self) -> float:
         """Delay before a forced reconnect."""
-        return self.config_entry.options.get(
-            CONF_DELAYED_RECONNECT_DELAY, DEFAULT_DELAYED_RECONNECT_DELAY
+        return float(
+            self._config_entry.options.get(
+                CONF_DELAYED_RECONNECT_DELAY, DEFAULT_DELAYED_RECONNECT_DELAY
+            )
         )
 
     async def async_register_callbacks(self) -> None:
@@ -128,7 +134,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
         @callback
         def _async_bluetooth_callback(
             service_info: BluetoothServiceInfoBleak,
-            change: int,
+            change: BluetoothChange,
         ) -> None:
             if service_info.address != self.address:
                 return
@@ -137,7 +143,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
                 return
             self._schedule_connect(self.auto_connect_delay)
 
-        self.config_entry.async_on_unload(
+        self._config_entry.async_on_unload(
             bluetooth.async_register_callback(
                 self.hass,
                 _async_bluetooth_callback,
@@ -158,7 +164,7 @@ class SBVaporizerCoordinator(DataUpdateCoordinator[SBData]):
             if not force and (not self.auto_connect or self._device.is_connected):
                 return
             self.hass.async_create_background_task(
-                self._async_refresh_device(connect=True), "sb_vaporizer_connect"
+                self._async_refresh_device(connect=True), "volcano_integration_connect"
             )
 
         self._connect_timer = async_call_later(self.hass, delay, _async_connect)

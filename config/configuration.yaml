@@ -9,4 +9,4 @@ homeassistant:
 logger:
   default: info
   logs:
-    custom_components.sb_vaporizer: debug
+    custom_components.volcano_integration: debug

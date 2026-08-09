@@ -29,7 +29,7 @@ Install using HACS (click the button below if you have it installed), or downloa
 - Add the integration
 - Power on your device
 - If you have BLE adapters configured the device should be discovered automatically
-- Add it when it's found and start using the `climate.sb_vaporizer` entity.
+- Add it when it's found and start using the `climate.volcano_integration` entity.
 
 
 ## Usage
@@ -133,7 +133,7 @@ Create a new dashboard (Settings > Dashboards > Add dashboard > New dashboard
 from scratch), open its three-dot menu > Raw configuration editor, and paste the
 whole block below.
 
-The entity ids assume the default device slug `sb_vaporizer`; adjust them if
+The entity ids assume the default device slug `volcano_integration`; adjust them if
 you renamed the device. Most of the Volcano's entities are disabled by default
 (the settings, the diagnostics, and the PRV error sensors), so the Control and
 Presets sections work right away, while the Status and Settings sections show a
@@ -159,15 +159,15 @@ views:
             icon: mdi:volcano-outline
             badges:
               - type: entity
-                entity: sensor.sb_vaporizer_auto_off_time
+                entity: sensor.volcano_integration_auto_off_time
                 show_state: true
                 show_icon: true
               - type: entity
-                entity: binary_sensor.sb_vaporizer_connected
+                entity: binary_sensor.volcano_integration_connected
                 show_state: true
                 show_icon: true
           - type: thermostat
-            entity: climate.sb_vaporizer
+            entity: climate.volcano_integration
             show_current_as_primary: true
             name: " "
             features:
@@ -191,7 +191,7 @@ views:
               action: perform-action
               perform_action: climate.set_temperature
               target:
-                entity_id: climate.sb_vaporizer
+                entity_id: climate.volcano_integration
               data:
                 hvac_mode: heat
                 temperature: 179
@@ -202,7 +202,7 @@ views:
               action: perform-action
               perform_action: climate.set_temperature
               target:
-                entity_id: climate.sb_vaporizer
+                entity_id: climate.volcano_integration
               data:
                 hvac_mode: heat
                 temperature: 185
@@ -213,7 +213,7 @@ views:
               action: perform-action
               perform_action: climate.set_temperature
               target:
-                entity_id: climate.sb_vaporizer
+                entity_id: climate.volcano_integration
               data:
                 hvac_mode: heat
                 temperature: 191
@@ -224,7 +224,7 @@ views:
               action: perform-action
               perform_action: climate.set_temperature
               target:
-                entity_id: climate.sb_vaporizer
+                entity_id: climate.volcano_integration
               data:
                 hvac_mode: heat
                 temperature: 199
@@ -235,7 +235,7 @@ views:
               action: perform-action
               perform_action: climate.set_temperature
               target:
-                entity_id: climate.sb_vaporizer
+                entity_id: climate.volcano_integration
               data:
                 hvac_mode: heat
                 temperature: 209
@@ -249,10 +249,10 @@ views:
             icon: mdi:heart-pulse
           - type: markdown
             content: |
-              {% if is_state('binary_sensor.sb_vaporizer_prv1_error','on') or is_state('binary_sensor.sb_vaporizer_prv2_error','on') %}
+              {% if is_state('binary_sensor.volcano_integration_prv1_error','on') or is_state('binary_sensor.volcano_integration_prv2_error','on') %}
               ## PRV error reported
               Check the device.
-              {% elif not is_state('binary_sensor.sb_vaporizer_connected','on') %}
+              {% elif not is_state('binary_sensor.volcano_integration_connected','on') %}
               ## Not connected
               The Volcano is not reachable over Bluetooth right now.
               {% else %}
@@ -263,10 +263,10 @@ views:
             title: Runtime
             show_header_toggle: false
             entities:
-              - entity: binary_sensor.sb_vaporizer_connected
-              - entity: sensor.sb_vaporizer_current_on_time
-              - entity: sensor.sb_vaporizer_total_heat_time
-              - entity: sensor.sb_vaporizer_signal_strength
+              - entity: binary_sensor.volcano_integration_connected
+              - entity: sensor.volcano_integration_current_on_time
+              - entity: sensor.volcano_integration_total_heat_time
+              - entity: sensor.volcano_integration_signal_strength
 
       # ---------- Device settings (enable these entities first) ----------
       - type: grid
@@ -283,13 +283,13 @@ views:
           - type: entities
             show_header_toggle: false
             entities:
-              - entity: number.sb_vaporizer_shut_off_time
-              - entity: number.sb_vaporizer_led_brightness
-              - entity: switch.sb_vaporizer_vibration_enabled
-              - entity: switch.sb_vaporizer_showing_celsius
-              - entity: switch.sb_vaporizer_display_on_when_cooling
-              - entity: binary_sensor.sb_vaporizer_auto_shutdown_enabled
-              - entity: button.sb_vaporizer_reconnect
+              - entity: number.volcano_integration_shut_off_time
+              - entity: number.volcano_integration_led_brightness
+              - entity: switch.volcano_integration_vibration_enabled
+              - entity: switch.volcano_integration_showing_celsius
+              - entity: switch.volcano_integration_display_on_when_cooling
+              - entity: binary_sensor.volcano_integration_auto_shutdown_enabled
+              - entity: button.volcano_integration_reconnect
 ```
 
 ## Dashboard grid with shut-off timer and current states
@@ -309,9 +309,9 @@ cards:
       - type: entity
         show_state: true
         show_icon: true
-        entity: sensor.sb_vaporizer_auto_off_time
+        entity: sensor.volcano_integration_auto_off_time
   - type: thermostat
-    entity: climate.sb_vaporizer
+    entity: climate.volcano_integration
     features:
       - style: icons
         type: climate-hvac-modes
@@ -343,7 +343,7 @@ cards:
         hvac_mode: heat
         temperature: 179
       target:
-        entity_id: climate.sb_vaporizer
+        entity_id: climate.volcano_integration
   - type: custom:button-card
     name: 185
     tap_action:
@@ -353,7 +353,7 @@ cards:
         hvac_mode: heat
         temperature: 185
       target:
-        entity_id: climate.sb_vaporizer
+        entity_id: climate.volcano_integration
   - type: custom:button-card
     name: 191
     tap_action:
@@ -363,7 +363,7 @@ cards:
         hvac_mode: heat
         temperature: 191
       target:
-        entity_id: climate.sb_vaporizer
+        entity_id: climate.volcano_integration
   - type: custom:button-card
     name: 199
     tap_action:
@@ -373,7 +373,7 @@ cards:
         hvac_mode: heat
         temperature: 199
       target:
-        entity_id: climate.sb_vaporizer
+        entity_id: climate.volcano_integration
   - type: custom:button-card
     name: 209
     tap_action:
@@ -383,7 +383,7 @@ cards:
         hvac_mode: heat
         temperature: 209
       target:
-        entity_id: climate.sb_vaporizer
+        entity_id: climate.volcano_integration
   - type: tile
     entity: automation.volcano_progress
     features_position: bottom
@@ -406,31 +406,31 @@ description: ""
 triggers:
   - trigger: numeric_state
     entity_id:
-      - sensor.sb_vaporizer_current_on_time
+      - sensor.volcano_integration_current_on_time
     above: 0
     id: "179"
     alias: 0 => 179
   - trigger: numeric_state
     entity_id:
-      - sensor.sb_vaporizer_current_on_time
+      - sensor.volcano_integration_current_on_time
     above: 5
     id: "185"
     alias: 5 => 185
   - trigger: numeric_state
     entity_id:
-      - sensor.sb_vaporizer_current_on_time
+      - sensor.volcano_integration_current_on_time
     above: 10
     id: "191"
     alias: 10 => 191
   - trigger: numeric_state
     entity_id:
-      - sensor.sb_vaporizer_current_on_time
+      - sensor.volcano_integration_current_on_time
     above: 15
     id: "199"
     alias: 15 => 199
   - trigger: numeric_state
     entity_id:
-      - sensor.sb_vaporizer_current_on_time
+      - sensor.volcano_integration_current_on_time
     above: 20
     id: "205"
     alias: 20 => 205
@@ -449,7 +449,7 @@ actions:
     data:
       temperature: "{{ trigger.id  }}"
     target:
-      entity_id: climate.sb_vaporizer
+      entity_id: climate.volcano_integration
 mode: single
 ```
 
@@ -469,12 +469,12 @@ I use these, combined with a dimmer switch.
     metadata: {}
     data:
       temperature: >
-        {%set temp = state_attr('climate.sb_vaporizer', 'temperature')%}
+        {%set temp = state_attr('climate.volcano_integration', 'temperature')%}
         {%if temp < 179 %}179{%elif temp < 185 %}185{%elif temp < 191
         %}191{%elif temp < 199 %}199{%else %}205{%endif%}
     target:
       entity_id:
-        - climate.sb_vaporizer
+        - climate.volcano_integration
     alias: Inc temp
 
 
@@ -482,12 +482,12 @@ I use these, combined with a dimmer switch.
     metadata: {}
     data:
       temperature: >
-        {%set temp = state_attr('climate.sb_vaporizer', 'temperature')%}
+        {%set temp = state_attr('climate.volcano_integration', 'temperature')%}
         {%if temp > 205 %}205{%elif temp > 199 %}199{%elif temp > 191
         %}191{%elif temp > 185 %}185{%else %}179{%endif%}
     target:
       entity_id:
-        - climate.sb_vaporizer
+        - climate.volcano_integration
     alias: Dec temp
 ```
 
@@ -508,10 +508,10 @@ sequence:
     metadata: {}
     data: {}
     target:
-      entity_id: climate.sb_vaporizer
+      entity_id: climate.volcano_integration
   - wait_template: >-
-      {{state_attr('climate.sb_vaporizer', 'temperature') ==
-      state_attr('climate.sb_vaporizer', 'current_temperature')}}
+      {{state_attr('climate.volcano_integration', 'temperature') ==
+      state_attr('climate.volcano_integration', 'current_temperature')}}
     continue_on_timeout: true
     alias: Wait for heatup
   - alias: Wait a little bit more
@@ -525,7 +525,7 @@ sequence:
     data:
       fan_mode: "on"
     target:
-      entity_id: climate.sb_vaporizer
+      entity_id: climate.volcano_integration
   - alias: Wait for the bag to fill (40s)
     delay:
       hours: 0
@@ -537,7 +537,7 @@ sequence:
     data:
       fan_mode: "off"
     target:
-      entity_id: climate.sb_vaporizer
+      entity_id: climate.volcano_integration
   - delay:
       hours: 0
       minutes: 0
@@ -548,7 +548,7 @@ sequence:
     metadata: {}
     data: {}
     target:
-      entity_id: climate.sb_vaporizer
+      entity_id: climate.volcano_integration
 alias: Volcano fill bag
 description: ""
 ```

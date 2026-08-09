@@ -152,7 +152,7 @@ class SBData:
         """Minutes the device has been on in the current session."""
         if self.shut_off is None or self.current_auto_off_time is None:
             return None
-        return max(0, self.shut_off - self.current_auto_off_time)
+        return int(max(0, self.shut_off - self.current_auto_off_time))
 
     # --- Optional capability properties (overridden by subclasses) ---
 
@@ -164,6 +164,11 @@ class SBData:
     @property
     def fan(self) -> bool | None:
         """Fan state. None if device has no fan."""
+        return None
+
+    @property
+    def fan_state(self) -> bool | None:
+        """Fan state with pending write. None if device has no fan."""
         return None
 
     @property

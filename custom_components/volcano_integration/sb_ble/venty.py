@@ -111,7 +111,7 @@ class VentyData(SBData):
     # ------------------------------------------------------------------
 
     @property
-    def heater_mode(self) -> int | None:  # type: ignore[override]
+    def heater_mode(self) -> int | None:
         """Heater mode, returning pending write if unconfirmed."""
         if self.heater_mode_write is not None:
             return self.heater_mode_write
@@ -128,7 +128,7 @@ class VentyData(SBData):
     # ------------------------------------------------------------------
 
     @property
-    def heater_state(self) -> bool | None:  # type: ignore[override]
+    def heater_state(self) -> bool | None:
         """Heater is on when confirmed mode is not OFF."""
         if self._heater_mode is None:
             return None
@@ -140,7 +140,7 @@ class VentyData(SBData):
         return self._heater_mode is not None and self._heater_mode != VENTY_HEATER_OFF
 
     @property
-    def is_assumed(self) -> bool:  # type: ignore[override]
+    def is_assumed(self) -> bool:
         """True if any write is unconfirmed."""
         return super().is_assumed or any(
             getattr(self, w) is not None
@@ -156,7 +156,7 @@ class VentyData(SBData):
             )
         )
 
-    def clear_open_writes(self) -> None:  # type: ignore[override]
+    def clear_open_writes(self) -> None:
         """Drop all pending writes."""
         super().clear_open_writes()
         self.heater_mode_write = None
@@ -193,7 +193,7 @@ class VentyBLE(SBBLE):
         return VentyData(device=self)
 
     @property
-    def data(self) -> VentyData:  # type: ignore[override]
+    def data(self) -> VentyData:
         """The Venty state object."""
         return cast("VentyData", self._data)
 

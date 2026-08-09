@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.sb_vaporizer.const import (
+from custom_components.volcano_integration.const import (
     CONF_AUTO_CONNECT_DELAY,
     CONF_DELAYED_RECONNECT_DELAY,
     CONF_DEVICE_TYPE,
@@ -32,7 +32,7 @@ OTHER_NAME = "S&B VOLCANO H 654321"
 def _patch_discovered(service_infos: list[BluetoothServiceInfoBleak]) -> Any:
     """Patch the devices the config flow discovers."""
     return patch(
-        "custom_components.sb_vaporizer.config_flow.async_discovered_service_info",
+        "custom_components.volcano_integration.config_flow.async_discovered_service_info",
         return_value=service_infos,
     )
 
@@ -113,6 +113,7 @@ async def test_bluetooth_flow_creates_entry(
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "bluetooth_confirm"
+    assert result["description_placeholders"] == {"name": VOLCANO_NAME}
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     await hass.async_block_till_done()
