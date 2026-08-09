@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 from bleak.exc import BleakError
 
 from .const import (
+    _TEMP_SENTINEL_VENTY_CRAFTY,
     CRAFTY_AUTO_OFF_COUNTDOWN_UUID,
     CRAFTY_AUTO_OFF_CURRENT_UUID,
     CRAFTY_CURRENT_TEMP_UUID,
@@ -21,7 +22,15 @@ from .const import (
     CRAFTY_HEATER_ON_UUID,
     CRAFTY_LED_BRIGHTNESS_UUID,
     CRAFTY_POWER_CHANGED_UUID,
+    CRAFTY_PRJSTAT2_DISABLE_VIBRATION,
+    CRAFTY_PRJSTAT2_ENABLE_AUTOBLESHUTDOWN,
+    CRAFTY_PRJSTAT2_SET_TEMP_REACHED,
+    CRAFTY_PRJSTAT_BOOST_MODE,
+    CRAFTY_PRJSTAT_CRAFTY_ACTIVE,
+    CRAFTY_PRJSTAT_SUPERBOOST_MODE,
     CRAFTY_PROJECT_REGISTER_UUID,
+    CRAFTY_SECURITY_CODE_AUTO_OFF,
+    CRAFTY_SECURITY_CODE_UUID,
     CRAFTY_SERVICE_UUIDS,
     CRAFTY_STATUS_REGISTER2_UUID,
     CRAFTY_USE_HOURS_UUID,
@@ -87,6 +96,14 @@ class CraftyData(SBData):
 
     # Old Crafty flag (firmware < 2.51)
     is_old_crafty: bool = False
+
+    # Status register 2 parsed fields
+    setpoint_reached: bool | None = None
+    permanent_bluetooth: bool | None = None
+    permanent_bluetooth_write: bool | None = None
+
+    # Heater mode (set from project register: 0=off,1=normal,2=boost,3=superboost)
+    heater_mode: int | None = None
 
     # ------------------------------------------------------------------
     # Pending-write helpers
@@ -192,16 +209,18 @@ class CraftyBLE(SBBLE):
 
     def _process_current_temp(self, data: bytearray) -> None:
         """Process current temperature (uint16 LE / 10)."""
-        self.data.current_temp = int.from_bytes(data, "little") // 10
+        raw = int.from_bytes(data, "little")
+        self.data.current_temp = (
+            raw // 10 if raw <= _TEMP_SENTINEL_VENTY_CRAFTY else None
+        )
 
     def _process_power_changed(self, data: bytearray) -> None:
         """
-        Process power/battery and heater state (uint16).
+        Process battery level (uint16).
 
-        powerChanged > 0 means heater on AND battery percentage.
+        Heater state comes from the project register, not this characteristic.
         """
         value = int.from_bytes(data, "little")
-        self.data.confirm_write("heater", "heater_write", value > 0)
         self.data.battery_level = max(0, value)
 
     def _process_set_temp(self, data: bytearray) -> None:
@@ -263,12 +282,32 @@ class CraftyBLE(SBBLE):
         self.data.use_minutes = int.from_bytes(data, "little")
 
     def _process_status_register2(self, data: bytearray) -> None:
-        """Process status register 2 (uint16, raw value)."""
-        # The reference app displays this raw; no bit parsing for Crafty.
+        """Process status register 2 (uint16)."""
+        val = int.from_bytes(data, "little")
+        d = self.data
+        d.setpoint_reached = bool(val & CRAFTY_PRJSTAT2_SET_TEMP_REACHED)
+        d.vibration = not (val & CRAFTY_PRJSTAT2_DISABLE_VIBRATION)
+        d.vibration_write = None
+        d.permanent_bluetooth = bool(val & CRAFTY_PRJSTAT2_ENABLE_AUTOBLESHUTDOWN)
+        d.permanent_bluetooth_write = None
 
     def _process_project_register(self, data: bytearray) -> None:
-        """Process project register (uint16, raw value)."""
-        # The reference app displays this raw; no bit parsing for Crafty.
+        """Process project register (uint16) — heater active, boost modes."""
+        val = int.from_bytes(data, "little")
+        d = self.data
+        d.confirm_write(
+            "heater",
+            "heater_write",
+            bool(val & CRAFTY_PRJSTAT_CRAFTY_ACTIVE),
+        )
+        if val & CRAFTY_PRJSTAT_SUPERBOOST_MODE:
+            d.heater_mode = 3
+        elif val & CRAFTY_PRJSTAT_BOOST_MODE:
+            d.heater_mode = 2
+        elif val & CRAFTY_PRJSTAT_CRAFTY_ACTIVE:
+            d.heater_mode = 1
+        else:
+            d.heater_mode = 0
 
     # ------------------------------------------------------------------
     # Read helpers
@@ -508,7 +547,7 @@ class CraftyBLE(SBBLE):
         self.data.record_write("heater_write", "heater", on)
         written = await self._write_gatt(
             CRAFTY_HEATER_ON_UUID if on else CRAFTY_HEATER_OFF_UUID,
-            bytearray([1]),
+            bytearray(2),
         )
         self._update_listeners()
         return written
@@ -539,6 +578,11 @@ class CraftyBLE(SBBLE):
 
     async def async_set_auto_shutdown(self, seconds: int) -> bool:
         """Set the auto-off countdown in seconds (Crafty+ only)."""
+        # The device requires a security code write before protected writes.
+        await self._write_gatt(
+            CRAFTY_SECURITY_CODE_UUID,
+            bytearray(int.to_bytes(CRAFTY_SECURITY_CODE_AUTO_OFF, 2, "little")),
+        )
         written = await self._write_gatt(
             CRAFTY_AUTO_OFF_COUNTDOWN_UUID,
             bytearray(int.to_bytes(seconds, 2, "little")),

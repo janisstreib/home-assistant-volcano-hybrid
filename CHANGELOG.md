@@ -13,7 +13,7 @@ to set. See [CONTRIBUTING.md](CONTRIBUTING.md#the-changelog).
 This file starts at 1.0.3. Earlier releases are only on the
 [GitHub releases page](https://github.com/SavageNL/home-assistant-volcano-hybrid/releases).
 
-## [0.0.5]
+## [Unreleased]
 
 ### Fixed
 
@@ -22,6 +22,17 @@ This file starts at 1.0.3. Earlier releases are only on the
   status update from the device. The current temperature is now also read from
   the status notification, and the firmware version is parsed correctly (it was
   treating a flags byte as part of the version number).
+- The current temperature no longer shows an impossible value (e.g. 3276 °C)
+  when the heater is off. Sentinel values from the device are now reported as
+  unknown instead.
+- Volcano Hybrid target temperature writes now send a 4-byte value as the
+  reference app does; the previous 2-byte write could fail silently.
+- Volcano Hybrid heater and fan on/off writes now send a zero byte (the on/off
+  is determined by which characteristic is written, not the payload value).
+- Crafty / Crafty+ heater state, boost and super-boost modes are now parsed
+  from the project register instead of being guessed from the battery reading.
+  Status register 2 is now parsed for setpoint-reached, vibration and permanent
+  Bluetooth. Auto-off writes now send the required security code first.
 
 ## [0.0.4]
 

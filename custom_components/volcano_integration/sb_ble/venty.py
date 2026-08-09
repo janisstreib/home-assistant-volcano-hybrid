@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 from bleak.exc import BleakError
 
 from .const import (
+    _TEMP_SENTINEL_VENTY_CRAFTY,
     VEAZY_NAME_PREFIX,
     VENTY_CMD_BRIGHTNESS_VIBRATION,
     VENTY_CMD_DEVICE_DATA,
@@ -227,10 +228,10 @@ class VentyBLE(SBBLE):
             _LOGGER.exception("Failed to subscribe to Venty control characteristic")
             await self.disconnect()
             return
-        await self._async_send_command(VENTY_CMD_STATUS)
         await self._async_send_command(VENTY_CMD_FIRMWARE)
-        await self._async_send_command(VENTY_CMD_DEVICE_DATA)
+        await self._async_send_command(VENTY_CMD_STATUS)
         await self._async_send_command(VENTY_CMD_EXTENDED_DATA)
+        await self._async_send_command(VENTY_CMD_DEVICE_DATA)
         await self._async_send_command(VENTY_CMD_BRIGHTNESS_VIBRATION)
         self._update_listeners()
         self._update_device()
@@ -290,8 +291,12 @@ class VentyBLE(SBBLE):
         d = self.data
         if len(data) < _STATUS_LEN:
             return
-        # Current temperature (bytes 2-3, uint16 LE / 10)
-        d.current_temp = int.from_bytes(data[2:4], "little") // 10
+        # Current temperature (bytes 2-3, uint16 LE / 10). The device sends
+        # a sentinel (~3276 °C) when the heater is off; report None instead.
+        raw_current = int.from_bytes(data[2:4], "little")
+        d.current_temp = (
+            raw_current // 10 if raw_current <= _TEMP_SENTINEL_VENTY_CRAFTY else None
+        )
 
         # Target temperature (bytes 4-5, uint16 LE / 10)
         d.set_temp = int.from_bytes(data[4:6], "little") // 10

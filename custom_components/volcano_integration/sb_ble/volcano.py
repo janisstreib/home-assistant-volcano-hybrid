@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from bleak.exc import BleakError
 
 from .const import (
+    _TEMP_SENTINEL_VOLCANO,
     VOLCANO_BOOTLOADER_VERSION_UUID,
     VOLCANO_CURRENT_AUTO_OFF_TIME_UUID,
     VOLCANO_CURRENT_TEMP_UUID,
@@ -26,7 +27,6 @@ from .const import (
     VOLCANO_HIST2_UUID,
     VOLCANO_LED_BRIGHTNESS_UUID,
     VOLCANO_MANUFACTURER_ID,
-    VOLCANO_MASK_PRJSTAT1_VOLCANO_ENABLE_AUTOBLESHUTDOWN,
     VOLCANO_MASK_PRJSTAT1_VOLCANO_ERR,
     VOLCANO_MASK_PRJSTAT1_VOLCANO_HEIZUNG_ENA,
     VOLCANO_MASK_PRJSTAT1_VOLCANO_PUMPE_FET_ENABLE,
@@ -242,13 +242,12 @@ class VolcanoBLE(SBBLE):
             "fan_write",
             bool(prj1v & VOLCANO_MASK_PRJSTAT1_VOLCANO_PUMPE_FET_ENABLE),
         )
-        self.data.auto_shutdown = bool(
-            prj1v & VOLCANO_MASK_PRJSTAT1_VOLCANO_ENABLE_AUTOBLESHUTDOWN
-        )
         self.data.prv1_error = bool(prj1v & VOLCANO_MASK_PRJSTAT1_VOLCANO_ERR)
 
     def _process_current_temp(self, data: bytearray) -> None:
-        self.data.current_temp = int.from_bytes(data, "little") // 10
+        """Process current temperature (uint16 LE / 10)."""
+        raw = int.from_bytes(data, "little")
+        self.data.current_temp = raw // 10 if raw < _TEMP_SENTINEL_VOLCANO else None
 
     def _process_prj2v(self, data: bytearray) -> None:
         prj2v = int.from_bytes(data, "little")
@@ -490,12 +489,10 @@ class VolcanoBLE(SBBLE):
     async def async_set_fan(self, on: bool) -> bool:
         """Set the fan on or off."""
         _LOGGER.debug("Setting fan to %s", on)
-        # Track the write before sending it, so the device notification that
-        # confirms it cannot race ahead and leave the write pending forever.
         self.data.record_write("fan_write", "fan", on)
         written = await self._write_gatt(
             VOLCANO_FAN_ON_UUID if on else VOLCANO_FAN_OFF_UUID,
-            bytearray([int(on)]),
+            bytearray([0]),
         )
         self._update_listeners()
         return written
@@ -506,7 +503,7 @@ class VolcanoBLE(SBBLE):
         self.data.record_write("heater_write", "heater", on)
         written = await self._write_gatt(
             VOLCANO_HEATER_ON_UUID if on else VOLCANO_HEATER_OFF_UUID,
-            bytearray([int(on)]),
+            bytearray([0]),
         )
         self._update_listeners()
         return written
@@ -517,7 +514,7 @@ class VolcanoBLE(SBBLE):
         self.data.record_write("set_temp_write", "set_temp", temperature)
         written = await self._write_gatt(
             VOLCANO_SET_TEMP_UUID,
-            bytearray(int.to_bytes(temperature * 10, 2, "little")),
+            bytearray(int.to_bytes(temperature * 10, 4, "little")),
         )
         if written:
             await self._async_read_set_temp()
