@@ -81,7 +81,7 @@ DESCRIPTIONS: list[SBVaporizerNumberEntityDescription] = [
         native_unit_of_measurement=UnitOfTime.SECONDS,
         mode=NumberMode.BOX,
         entity_category=EntityCategory.CONFIG,
-        device_types=_VENTY_VEAZY_CRAFTY,
+        device_types=frozenset({DeviceType.CRAFTY}),
     ),
     SBVaporizerNumberEntityDescription(
         key="boost_temp",

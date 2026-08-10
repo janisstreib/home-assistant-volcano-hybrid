@@ -25,6 +25,13 @@ This file starts at 1.0.3. Earlier releases are only on the
 - The current temperature no longer shows an impossible value (e.g. 3276 °C)
   when the heater is off. Sentinel values from the device are now reported as
   unknown instead.
+- Venty and Veazy serial number now shows correctly (e.g. "VYXXXXXX") instead
+  of a hex-encoded prefix with a dash.
+- Venty and Veazy auto-off countdown is now shown as a read-only sensor (it is
+  not writable on these devices). The non-functional number entity is removed.
+- Venty and Veazy charging time now defaults to hours in the UI.
+- The "current on time" sensor is now only shown for the Volcano Hybrid, since
+  the Venty and Veazy do not report the configured auto-off duration it needs.
 - Volcano Hybrid target temperature writes now send a 4-byte value as the
   reference app does; the previous 2-byte write could fail silently.
 - Volcano Hybrid heater and fan on/off writes now send a zero byte (the on/off

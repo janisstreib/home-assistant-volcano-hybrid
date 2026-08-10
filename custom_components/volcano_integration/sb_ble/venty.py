@@ -20,7 +20,6 @@ from .const import (
     VENTY_CONTROL_CHARACTERISTIC_UUID,
     VENTY_HEATER_NORMAL,
     VENTY_HEATER_OFF,
-    VENTY_MASK_AUTO_SHUTDOWN,
     VENTY_MASK_BOOST_TEMP,
     VENTY_MASK_BOOST_TIMEOUT,
     VENTY_MASK_BRIGHTNESS,
@@ -311,9 +310,10 @@ class VentyBLE(SBBLE):
         # Battery level
         d.battery_level = data[8]
 
-        # Auto-shutdown timer (bytes 9-10, seconds)
-        d.auto_shutdown = int.from_bytes(data[9:11], "little")
-        d.auto_shutdown_write = None
+        # Auto-off countdown (bytes 9-10, remaining seconds). This is the
+        # live countdown, not a configurable duration — the Venty auto-off
+        # is not writable (the web app's writeAutoOffCountdownQVap is empty).
+        d.current_auto_off_time = int.from_bytes(data[9:11], "little") / 60
 
         # Heater mode (byte 11)
         d.heater_mode = data[11]
@@ -367,9 +367,9 @@ class VentyBLE(SBBLE):
         d = self.data
         if len(data) < _DEVICE_DATA_LEN:
             return
-        prefix = data[15:17].hex().upper()
+        prefix = data[15:17].decode("utf-8", errors="replace")
         name = data[9:15].decode("utf-8", errors="replace").rstrip("\x00")
-        d.serial_number = f"{prefix}-{name}" if name else prefix
+        d.serial_number = f"{prefix}{name}" if name else prefix
         self._update_device()
 
     def _parse_brightness_vibration(self, data: bytearray) -> None:
@@ -417,7 +417,6 @@ class VentyBLE(SBBLE):
             ("heater_mode_write", "async_set_heater_mode"),
             ("boost_temp_write", "async_set_boost_temp"),
             ("super_boost_temp_write", "async_set_super_boost_temp"),
-            ("auto_shutdown_write", "async_set_auto_shutdown"),
             ("showing_celsius_write", "async_set_showing_celsius"),
             ("permanent_bluetooth_write", "async_set_permanent_bluetooth"),
             ("charge_current_opt_write", "async_set_charge_current_opt"),
@@ -478,15 +477,6 @@ class VentyBLE(SBBLE):
         payload = bytearray(20)
         payload[1] = VENTY_MASK_SUPER_BOOST_TEMP
         payload[7] = temperature
-        return await self._async_send_command(VENTY_CMD_STATUS, bytes(payload[1:]))
-
-    async def async_set_auto_shutdown(self, seconds: int) -> bool:
-        """Set auto-shutdown timer in seconds (mask 16, bytes 9-10)."""
-        self.data.auto_shutdown_write = seconds
-        payload = bytearray(20)
-        payload[1] = VENTY_MASK_AUTO_SHUTDOWN
-        payload[9] = seconds & 0xFF
-        payload[10] = (seconds >> 8) & 0xFF
         return await self._async_send_command(VENTY_CMD_STATUS, bytes(payload[1:]))
 
     async def async_set_showing_celsius(self, celsius: bool) -> bool:

@@ -72,7 +72,7 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.MINUTES,
         entity_registry_enabled_default=False,
-        device_types=_ALL,
+        device_types=_VOLCANO,
     ),
     SBVaporizerSensorEntityDescription(
         key="heat_time",
@@ -117,6 +117,7 @@ DESCRIPTIONS: list[SBVaporizerSensorEntityDescription] = [
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_unit_of_measurement=UnitOfTime.HOURS,
         entity_category=EntityCategory.DIAGNOSTIC,
         device_types=_VENTY_VEAZY,
     ),
