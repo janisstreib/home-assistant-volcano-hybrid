@@ -166,3 +166,7 @@ CRAFTY_LED_BRIGHTNESS_MAX = 100
 CRAFTY_SERVICE_UUIDS = frozenset(
     {CRAFTY_SERVICE1_UUID, CRAFTY_SERVICE2_UUID, CRAFTY_SERVICE3_UUID}
 )
+
+# Crafty advertisements identify the device by name only; the service UUIDs
+# are not included in the advertisement (see vendor web app filters).
+CRAFTY_NAME_PREFIX = "STORZ&BICKEL"

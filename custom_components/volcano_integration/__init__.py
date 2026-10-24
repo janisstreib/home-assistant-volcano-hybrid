@@ -51,9 +51,18 @@ async def async_unload_entry(
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: SBVaporizerConfigEntry, device: DeviceEntry
 ) -> bool:
-    """Remove a config entry from a device."""
+    """
+    Remove a config entry from a device.
+
+    The entry serves exactly one device, so any device matching the entry is
+    removable. When the device itself is deleted, remove the config entry with
+    it so a stale entry without device or entities is not left behind.
+    """
     address = entry.data[CONF_ADDRESS]
-    return (DOMAIN, address) not in device.identifiers and (
+    is_entry_device = (DOMAIN, address) in device.identifiers or (
         dr.CONNECTION_BLUETOOTH,
         address,
-    ) not in device.connections
+    ) in device.connections
+    if is_entry_device:
+        hass.async_create_task(hass.config_entries.async_remove(entry.entry_id))
+    return True

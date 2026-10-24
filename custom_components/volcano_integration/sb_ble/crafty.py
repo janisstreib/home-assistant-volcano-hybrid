@@ -21,6 +21,7 @@ from .const import (
     CRAFTY_HEATER_OFF_UUID,
     CRAFTY_HEATER_ON_UUID,
     CRAFTY_LED_BRIGHTNESS_UUID,
+    CRAFTY_NAME_PREFIX,
     CRAFTY_POWER_CHANGED_UUID,
     CRAFTY_PRJSTAT2_DISABLE_VIBRATION,
     CRAFTY_PRJSTAT2_ENABLE_AUTOBLESHUTDOWN,
@@ -181,7 +182,10 @@ class CraftyBLE(SBBLE):
     @staticmethod
     def is_supported(service_info: BluetoothServiceInfoBleak) -> bool:
         """Check if the discovered device is a Crafty."""
-        return bool(CRAFTY_SERVICE_UUIDS.intersection(service_info.service_uuids))
+        name = service_info.name or ""
+        return bool(CRAFTY_SERVICE_UUIDS.intersection(service_info.service_uuids)) or (
+            name.upper().startswith(CRAFTY_NAME_PREFIX)
+        )
 
     # ------------------------------------------------------------------
     # Notification dispatch

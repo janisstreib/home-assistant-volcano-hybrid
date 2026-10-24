@@ -17,6 +17,15 @@ This file starts at 1.0.3. Earlier releases are only on the
 
 ### Fixed
 
+- Crafty and Crafty+ are now detected during discovery. The integration
+  required the Crafty service UUIDs to be present in the Bluetooth
+  advertisement, but real Crafty devices only advertise the name
+  "STORZ&BICKEL" (the service UUIDs only appear after connecting), so the
+  device was never offered and never discovered.
+- The "Delete device" action on the device page now works instead of always
+  failing with "Failed to remove device entry, rejected by integration".
+  Deleting the device also removes the config entry, so no leftover entry
+  without device or entities remains.
 - Venty and Veazy sensors and controls no longer show "unknown" after connecting.
   The status notification length check was too strict and silently dropped every
   status update from the device. The current temperature is now also read from

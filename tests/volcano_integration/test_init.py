@@ -9,6 +9,7 @@ from unittest.mock import patch
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.volcano_integration import async_remove_config_entry_device
@@ -27,6 +28,9 @@ from . import (
 if TYPE_CHECKING:
     from bleak.backends.device import BLEDevice
     from homeassistant.core import HomeAssistant
+    from pytest_homeassistant_custom_component.websocket import (
+        AbstractWebSocketClient,
+    )
 
     from custom_components.volcano_integration.sb_ble.sb_ble import SBData
 
@@ -121,20 +125,62 @@ async def test_device_registry_info(
     assert device.hw_version == "V00.90"
 
 
-async def test_remove_config_entry_device(
+async def test_remove_config_entry_device_current(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
 ) -> None:
-    """Only devices that no longer match the configured address are removable."""
+    """Deleting the device removes it together with its config entry."""
     entry = init_integration
     device_registry = dr.async_get(hass)
 
-    current = device_registry.async_get_device({(DOMAIN, VOLCANO_ADDRESS)})
-    assert current is not None
-    assert not await async_remove_config_entry_device(hass, entry, current)
+    device = device_registry.async_get_device({(DOMAIN, VOLCANO_ADDRESS)})
+    assert device is not None
+    assert await async_remove_config_entry_device(hass, entry, device)
+    await hass.async_block_till_done()
+
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    assert device_registry.async_get_device({(DOMAIN, VOLCANO_ADDRESS)}) is None
+
+
+async def test_remove_config_entry_device_stale(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Devices that no longer match the configured address are removable."""
+    entry = init_integration
+    device_registry = dr.async_get(hass)
 
     stale = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, OTHER_ADDRESS)},
     )
     assert await async_remove_config_entry_device(hass, entry, stale)
+    await hass.async_block_till_done()
+
+    assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+
+
+async def test_remove_device_via_websocket(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    hass_ws_client: AbstractWebSocketClient,
+) -> None:
+    """The device page delete action succeeds and removes the entry."""
+    assert await async_setup_component(hass, "config", {})
+    device_registry = dr.async_get(hass)
+    device = device_registry.async_get_device({(DOMAIN, VOLCANO_ADDRESS)})
+    assert device is not None
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "config/device_registry/remove_config_entry",
+            "config_entry_id": init_integration.entry_id,
+            "device_id": device.id,
+        }
+    )
+    response = await client.receive_json()
+    assert response["success"]
+    await hass.async_block_till_done()
+
+    assert hass.config_entries.async_get_entry(init_integration.entry_id) is None

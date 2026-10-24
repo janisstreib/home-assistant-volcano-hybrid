@@ -36,7 +36,6 @@ CRAFTY_NAME = "STORZ&BICKEL"
 
 STORZ_BICKEL_MANUFACTURER_ID = 1736
 VENTY_SERVICE_UUID = "00000000-5354-4f52-5a26-4249434b454c"
-CRAFTY_SERVICE_UUID = "00000001-4c45-4b43-4942-265a524f5453"
 
 
 def make_service_info(
@@ -50,9 +49,9 @@ def make_service_info(
     if service_uuids is None:
         if "S&B VY" in name or "S&B VZ" in name:
             service_uuids = [VENTY_SERVICE_UUID]
-        elif "STORZ" in name.upper():
-            service_uuids = [CRAFTY_SERVICE_UUID]
         else:
+            # Crafty advertisements do not include the service UUIDs; only
+            # the advertised name identifies them.
             service_uuids = []
     advertisement = AdvertisementData(
         local_name=name,

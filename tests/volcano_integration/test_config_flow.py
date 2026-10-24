@@ -20,6 +20,8 @@ from custom_components.volcano_integration.const import (
 )
 
 from . import (
+    CRAFTY_ADDRESS,
+    CRAFTY_NAME,
     VOLCANO_ADDRESS,
     VOLCANO_NAME,
     make_service_info,
@@ -124,6 +126,40 @@ async def test_bluetooth_flow_creates_entry(
     assert result["data"][CONF_DEVICE_TYPE] == "volcano"
     assert result["result"].unique_id == VOLCANO_ADDRESS
     assert len(mock_setup_entry.mock_calls) == 1
+
+
+async def test_user_flow_discovers_crafty_by_name(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock
+) -> None:
+    """
+    A Crafty advertising only its name is detected.
+
+    Real Crafty advertisements do not include the Crafty service UUIDs; the
+    advertised name "STORZ&BICKEL" is the only identifying signal.
+    """
+    with _patch_discovered(
+        [
+            make_service_info(
+                address=CRAFTY_ADDRESS,
+                name=CRAFTY_NAME,
+                service_uuids=[],
+            )
+        ]
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": SOURCE_USER}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ADDRESS: CRAFTY_ADDRESS}
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == CRAFTY_NAME
+    assert result["data"] == {
+        CONF_ADDRESS: CRAFTY_ADDRESS,
+        CONF_DEVICE_TYPE: "crafty",
+    }
 
 
 async def test_bluetooth_flow_not_supported(hass: HomeAssistant) -> None:

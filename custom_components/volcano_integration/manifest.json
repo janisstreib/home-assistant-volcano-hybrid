@@ -13,6 +13,9 @@
       "service_uuid": "00000001-4c45-4b43-4942-265a524f5453"
     },
     {
+      "local_name": "STORZ&BICKEL*"
+    },
+    {
       "local_name": "S&B VY*"
     },
     {
@@ -29,5 +32,5 @@
   "loggers": ["volcano_integration"],
   "quality_scale": "platinum",
   "requirements": ["bleak>=2.1.1", "bleak-retry-connector>=4.6.0"],
-  "version": "0.0.7"
+  "version": "0.0.8"
 }

@@ -83,8 +83,9 @@ rules:
   stale-devices:
     status: done
     comment: >-
-      A config entry serves a single device; devices that no longer match
-      the configured address can be deleted via
+      A config entry serves a single device and is deletable from the device
+      page; deleting it removes the config entry with it, while devices that
+      no longer match the configured address can also be deleted via
       async_remove_config_entry_device.
 
   # Platinum
