@@ -113,12 +113,12 @@ def make_ble_device(
     return BLEDevice(address=address, name=name, details={"source": "hci0"})
 
 
-def get_entity_id(hass: HomeAssistant, platform: str, key: str) -> str:
+def get_entity_id(
+    hass: HomeAssistant, platform: str, key: str, address: str = VOLCANO_ADDRESS
+) -> str:
     """Look up the entity id of one of the S&B Vaporizer entities."""
     registry = er.async_get(hass)
-    entity_id = registry.async_get_entity_id(
-        platform, DOMAIN, f"{VOLCANO_ADDRESS}-{key}"
-    )
+    entity_id = registry.async_get_entity_id(platform, DOMAIN, f"{address}-{key}")
     assert entity_id is not None, f"Entity {platform}/{key} not registered"
     return entity_id
 

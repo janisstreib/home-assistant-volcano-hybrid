@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import SB_VAPORIZER_MAX_TEMP, SB_VAPORIZER_MIN_TEMP
 from .coordinator import SBVaporizerConfigEntry
 from .entity import SBVaporizerEntity
-from .sb_ble.const import DeviceType
+from .sb_ble.const import VENTY_MAX_TEMP, DeviceType
 
 if TYPE_CHECKING:
     from .coordinator import SBVaporizerCoordinator
@@ -70,6 +70,9 @@ class SBVaporizerClimate(SBVaporizerEntity, ClimateEntity):
             DeviceType.VENTY,
             DeviceType.VEAZY,
         )
+        if not self._has_fan:
+            # Only the Volcano Hybrid reaches 230 °C.
+            self._attr_max_temp = VENTY_MAX_TEMP
         if self._has_fan:
             self._attr_fan_modes = [FAN_OFF, FAN_ON]
             self._attr_supported_features = (

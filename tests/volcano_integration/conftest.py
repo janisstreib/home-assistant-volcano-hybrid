@@ -14,7 +14,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.volcano_integration.const import CONF_DEVICE_TYPE, DOMAIN
 from custom_components.volcano_integration.sb_ble.const import DeviceType
 
-from . import VOLCANO_ADDRESS, VOLCANO_NAME, FakeSBBLE
+from . import (
+    VENTY_ADDRESS,
+    VENTY_NAME,
+    VOLCANO_ADDRESS,
+    VOLCANO_NAME,
+    FakeSBBLE,
+)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Generator
@@ -60,6 +66,21 @@ def mock_sbb() -> Generator[FakeSBBLE]:
 
 
 @pytest.fixture
+def mock_sbb_venty() -> Generator[FakeSBBLE]:
+    """Replace the SBBLE device factory with an in-memory Venty fake."""
+    fake = FakeSBBLE(DeviceType.VENTY)
+
+    def factory(_update_listeners: object, _update_device: object) -> FakeSBBLE:
+        return fake.attach(_update_listeners, _update_device)  # type: ignore[arg-type]
+
+    with patch.dict(
+        "custom_components.volcano_integration.coordinator._DEVICE_FACTORIES",
+        {DeviceType.VENTY: factory},
+    ):
+        yield fake
+
+
+@pytest.fixture
 def entity_registry_enabled_by_default() -> Generator[None]:
     """Ensure all entities are enabled in the entity registry."""
     with patch(
@@ -85,6 +106,33 @@ async def init_integration(
             CONF_DEVICE_TYPE: DeviceType.VOLCANO.value,
         },
         title=VOLCANO_NAME,
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    yield entry
+
+    if entry.state is ConfigEntryState.LOADED:
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+
+
+@pytest.fixture
+async def init_integration_venty(
+    hass: HomeAssistant,
+    mock_sbb_venty: FakeSBBLE,
+    enable_bluetooth: None,
+) -> AsyncGenerator[MockConfigEntry]:
+    """Set up the integration with a mocked Venty device."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=VENTY_ADDRESS,
+        data={
+            CONF_ADDRESS: VENTY_ADDRESS,
+            CONF_DEVICE_TYPE: DeviceType.VENTY.value,
+        },
+        title=VENTY_NAME,
     )
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)

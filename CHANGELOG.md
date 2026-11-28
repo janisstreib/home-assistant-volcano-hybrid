@@ -13,10 +13,18 @@ to set. See [CONTRIBUTING.md](CONTRIBUTING.md#the-changelog).
 This file starts at 1.0.3. Earlier releases are only on the
 [GitHub releases page](https://github.com/SavageNL/home-assistant-volcano-hybrid/releases).
 
-## [Unreleased]
+## [0.0.9]
 
 ### Fixed
 
+- Venty and Veazy: the boost and super boost temperature controls now show
+  the real range. These are offsets in °C stacked on the setpoint (1–99), not
+  absolute temperatures, and they are capped so that setpoint + boost never
+  exceeds the device's 210 °C maximum (super boost leaves room for the boost
+  offset that is already set).
+- Venty, Veazy and Crafty: the climate entity no longer offers target
+  temperatures up to 230 °C. Only the Volcano Hybrid reaches 230 °C; the other
+  devices accept 40–210 °C, matching the official S&B web app.
 - Crafty and Crafty+ are now detected during discovery. The integration
   required the Crafty service UUIDs to be present in the Bluetooth
   advertisement, but real Crafty devices only advertise the name

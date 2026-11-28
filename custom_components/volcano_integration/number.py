@@ -26,6 +26,7 @@ from .sb_ble.const import (
     VENTY_BOOST_TEMP_MIN,
     VENTY_LED_BRIGHTNESS_MAX,
     VENTY_LED_BRIGHTNESS_MIN,
+    VENTY_MAX_TEMP,
     DeviceType,
 )
 
@@ -36,7 +37,12 @@ PARALLEL_UPDATES = 0
 
 _ALL = frozenset(DeviceType)
 _VOLCANO = frozenset({DeviceType.VOLCANO})
+_VENTY_VEAZY = frozenset({DeviceType.VENTY, DeviceType.VEAZY})
 _VENTY_VEAZY_CRAFTY = frozenset({DeviceType.VENTY, DeviceType.VEAZY, DeviceType.CRAFTY})
+
+# Venty/Veazy boost temperatures are offsets stacked on the setpoint, so their
+# entities get a dynamic upper bound instead of a fixed range.
+_BOOST_OFFSET_KEYS = frozenset({"boost_temp", "super_boost_temp"})
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -145,13 +151,36 @@ class SBVaporizerNumberEntity(SBVaporizerEntity, NumberEntity):
         elif description.key == "boost_temp" and device_type == DeviceType.CRAFTY:
             self._attr_native_min_value = CRAFTY_BOOST_TEMP_MIN
             self._attr_native_max_value = CRAFTY_BOOST_TEMP_MAX
+        self._is_boost_offset = (
+            description.key in _BOOST_OFFSET_KEYS and device_type in _VENTY_VEAZY
+        )
+
+    def _boost_offset_cap(self) -> int | None:
+        """Largest offset that keeps setpoint + boosts within the device range."""
+        set_temp = self.coordinator.data.set_temp_state
+        if set_temp is None:
+            return None
+        lower_offsets = 0
+        if self._key == "super_boost_temp":
+            boost = self.coordinator.data.get("boost_temp")
+            lower_offsets = boost if boost is not None else 0
+        return max(VENTY_BOOST_TEMP_MIN, VENTY_MAX_TEMP - set_temp - lower_offsets)
 
     def _handle_coordinator_update(self) -> None:
         """Update the number value."""
-        self._attr_native_value = self.coordinator.data.get(self._key)
+        value = self.coordinator.data.get(self._key)
+        if self._is_boost_offset and (cap := self._boost_offset_cap()) is not None:
+            self._attr_native_max_value = cap
+            if value is not None:
+                value = min(value, cap)
+        self._attr_native_value = value
         self.async_write_ha_state()
 
     async def async_set_native_value(self, value: float) -> None:
         """Set the number value."""
+        if self._is_boost_offset:
+            if (cap := self._boost_offset_cap()) is not None:
+                value = min(value, cap)
+            value = max(value, VENTY_BOOST_TEMP_MIN)
         setter = getattr(self.coordinator, f"set_{self._key}")
         await setter(int(value))

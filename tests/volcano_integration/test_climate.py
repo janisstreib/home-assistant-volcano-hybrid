@@ -10,6 +10,8 @@ from homeassistant.components.climate import (
     ATTR_CURRENT_TEMPERATURE,
     ATTR_FAN_MODE,
     ATTR_HVAC_MODE,
+    ATTR_MAX_TEMP,
+    ATTR_MIN_TEMP,
     FAN_OFF,
     FAN_ON,
     SERVICE_SET_FAN_MODE,
@@ -29,7 +31,7 @@ from homeassistant.const import (
 )
 from homeassistant.exceptions import HomeAssistantError
 
-from . import FakeSBBLE, get_entity_id
+from . import VENTY_ADDRESS, FakeSBBLE, get_entity_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -204,3 +206,21 @@ async def test_climate_command_ble_error(
             blocking=True,
         )
     assert err.value.translation_key == "set_target_temperature_failed"
+
+
+async def test_climate_venty_temperature_range(
+    hass: HomeAssistant,
+    init_integration_venty: MockConfigEntry,
+    mock_sbb_venty: FakeSBBLE,
+) -> None:
+    """The Venty climate covers the device's real range, not the Volcano's."""
+    entity_id = get_entity_id(hass, "climate", "climate", VENTY_ADDRESS)
+
+    mock_sbb_venty.connected = True
+    mock_sbb_venty.data_updated()
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.attributes[ATTR_MIN_TEMP] == 40
+    assert state.attributes[ATTR_MAX_TEMP] == 210

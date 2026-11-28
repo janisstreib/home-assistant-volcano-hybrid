@@ -91,8 +91,17 @@ VENTY_HEATER_NORMAL = 1
 VENTY_HEATER_BOOST = 2
 VENTY_HEATER_SUPER_BOOST = 3
 
-VENTY_BOOST_TEMP_MIN = 40
-VENTY_BOOST_TEMP_MAX = 230
+# Venty/Veazy/Crafty accept setpoints of 40-210 °C; only the Volcano Hybrid
+# reaches 230 °C (see the S&B web app's setShowSollTempMobile /
+# setSollTemperatureVisible).
+VENTY_MAX_TEMP = 210
+
+# Boost/super boost temperatures are relative offsets in °C stacked on the
+# setpoint (byte 6/7 of the status frame), not absolute temperatures. They are
+# capped at 99 (the app's limitValueToRange(boostTemperature, 1, 99)) and, when
+# the setpoint is known, so that setpoint + boost never exceeds 210 °C.
+VENTY_BOOST_TEMP_MIN = 1
+VENTY_BOOST_TEMP_MAX = 99
 
 # Sentinel values the devices send for "no temperature available" (heater off).
 # The Venty/Crafty send values above the max valid temp; the Volcano sends
